@@ -232,3 +232,52 @@ export const deleteTopic = async (
     throw error;
   }
 };
+
+
+
+// ======================================================
+// UPDATE TOPIC
+// ======================================================
+
+export const updateTopic = async (
+  topicId,
+  userId,
+  data
+) => {
+  try {
+    const {
+      name,
+      description,
+      coverImage,
+      status,
+    } = data;
+
+    const result = await pool.query(
+      `
+      UPDATE topics
+      SET
+        name = COALESCE($1, name),
+        description = COALESCE($2, description),
+        "coverImage" = COALESCE($3, "coverImage"),
+        status = COALESCE($4, status)
+      WHERE id = $5
+      AND user_id = $6
+      RETURNING *
+      `,
+      [
+        name ?? null,
+        description ?? null,
+        coverImage ?? null,
+        status ?? null,
+        topicId,
+        userId,
+      ]
+    );
+
+    return result.rows[0] || null;
+
+  } catch (error) {
+    console.error("UPDATE TOPIC SERVICE ERROR:", error);
+    throw error;
+  }
+};
