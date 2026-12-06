@@ -648,3 +648,50 @@ export const deleteNotes = async (
     throw error;
   }
 };
+
+// ============================================
+// UPDATE NOTE STATUS
+// ============================================
+
+export const updateNoteStatusService = async (
+  noteId,
+  userId,
+  data
+) => {
+  try {
+    const {
+      is_pinned,
+      is_favorite,
+      is_archived,
+      status,
+    } = data;
+
+    const result = await pool.query(
+      `
+      UPDATE notes
+      SET
+        is_pinned = $1,
+        is_favorite = $2,
+        is_archived = $3,
+        status = $4
+      WHERE id = $5
+      AND user_id = $6
+      RETURNING *
+      `,
+      [
+        is_pinned,
+        is_favorite,
+        is_archived,
+        status,
+        noteId,
+        userId,
+      ]
+    );
+
+    return result.rows[0] || null;
+
+  } catch (error) {
+    console.error("UPDATE NOTE STATUS SERVICE ERROR:", error);
+    throw error;
+  }
+};
