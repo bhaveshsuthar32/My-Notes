@@ -1979,6 +1979,139 @@ Future<Map<String, dynamic>> addTopicAPI({
     }
   }
 
+
+  // ============================================================
+// GET TOPIC BY ID
+// ============================================================
+
+Future<Map<String, dynamic>> getTopicByIdAPI({
+  required int topicId,
+}) async {
+  try {
+    final response = await _authorizedGet(
+      Uri.parse('$baseURL/topic/$topicId'),
+    );
+
+    debugPrint("GET TOPIC STATUS: ${response.statusCode}");
+    debugPrint("GET TOPIC RESPONSE: ${response.body}");
+
+    if (response.statusCode == 200) {
+      final decoded = jsonDecode(response.body);
+
+      return Map<String, dynamic>.from(decoded["data"]);
+    }
+
+    throw Exception(
+      "Failed to load topic: ${response.statusCode}",
+    );
+  } catch (e) {
+    throw Exception("Get topic error: $e");
+  }
+}
+
+
+// ============================================================
+// UPDATE TOPIC
+// ============================================================
+
+Future<Map<String, dynamic>> updateTopicAPI({
+  required int topicId,
+  required String name,
+  required String description,
+  required String status,
+  String? imageUrl,
+  File? imageFile,
+}) async {
+  final uri = Uri.parse(
+    '$baseURL/update-topic/$topicId',
+  );
+
+  // Fresh multipart request for every attempt.
+  Future<http.Response> sendRequest() async {
+    final token = await _getAccessToken();
+
+    if (token == null || token.isEmpty) {
+      throw Exception(
+        "Access token missing. Please login again.",
+      );
+    }
+
+    final request = http.MultipartRequest("PUT", uri);
+
+    request.headers["Authorization"] = "Bearer $token";
+
+    request.fields["name"] = name;
+    request.fields["description"] = description;
+    request.fields["status"] = status.toLowerCase();
+
+    if (imageFile != null) {
+      request.files.add(
+        await http.MultipartFile.fromPath(
+          "coverImage",
+          imageFile.path,
+        ),
+      );
+    } else if (imageUrl != null &&
+        imageUrl.trim().isNotEmpty) {
+      request.fields["coverImageUrl"] = imageUrl.trim();
+    }
+
+    final streamedResponse = await request.send();
+
+    return await http.Response.fromStream(streamedResponse);
+  }
+
+  // First request
+  var response = await sendRequest();
+
+  debugPrint("UPDATE TOPIC STATUS: ${response.statusCode}");
+  debugPrint("UPDATE TOPIC RESPONSE: ${response.body}");
+
+  // Refresh token and retry once
+  if (response.statusCode == 401) {
+    final refreshed = await refreshAccessToken();
+
+    if (!refreshed) {
+      await clearTokens();
+
+      throw Exception(
+        "Session expired. Please login again.",
+      );
+    }
+
+    response = await sendRequest();
+
+    debugPrint("UPDATE TOPIC RETRY: ${response.statusCode}");
+    debugPrint("UPDATE TOPIC RETRY RESPONSE: ${response.body}");
+  }
+
+  // Success
+  if (response.statusCode >= 200 &&
+      response.statusCode < 300) {
+    final decoded = jsonDecode(response.body);
+
+    return Map<String, dynamic>.from(decoded);
+  }
+
+  // Error
+  String errorMessage;
+
+  try {
+    final decoded = jsonDecode(response.body);
+
+    errorMessage = decoded["message"]?.toString() ??
+        "Failed to update topic";
+  } catch (_) {
+    errorMessage = response.body.isNotEmpty
+        ? response.body
+        : "Server error occurred";
+  }
+
+  throw Exception(
+    "Error ${response.statusCode}: $errorMessage",
+  );
+}
+
   // ============================================================
   // GET USER
   // ============================================================
