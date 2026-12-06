@@ -163,19 +163,52 @@ export const getTopic = async (userId) => {
 // GET TOPIC BY ID
 // ======================================================
 
-export const getTopicBYId = async (
-  topicId,
-  userId
-) => {
-  try {
+// export const getTopicBYId = async (
+//   topicId,
+//   userId
+// ) => {
+//   try {
 
+//     const result = await pool.query(
+//       `
+//       SELECT *
+//       FROM topics
+//       WHERE id = $1
+//       AND user_id = $2
+//       AND status = 'active'
+//       `,
+//       [
+//         topicId,
+//         userId,
+//       ]
+//     );
+
+//     return result.rows[0] || null;
+
+//   } catch (error) {
+
+//     console.error(
+//       "GET TOPIC BY ID SERVICE ERROR:",
+//       error
+//     );
+
+//     throw error;
+//   }
+// };
+
+
+// ======================================================
+// GET TOPIC BY ID
+// ======================================================
+
+export const getTopicBYId = async (topicId, userId) => {
+  try {
     const result = await pool.query(
       `
       SELECT *
       FROM topics
       WHERE id = $1
       AND user_id = $2
-      AND status = 'active'
       `,
       [
         topicId,
@@ -186,7 +219,6 @@ export const getTopicBYId = async (
     return result.rows[0] || null;
 
   } catch (error) {
-
     console.error(
       "GET TOPIC BY ID SERVICE ERROR:",
       error
