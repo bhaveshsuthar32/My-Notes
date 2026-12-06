@@ -5,6 +5,7 @@ import {
   deleteTopic,
   getTopic,
   getTopicBYId,
+  updateTopic,
 } from "../services/topics.services.js";
 
 import { uploadFile } from "../utils/cloudinary.js";
@@ -299,6 +300,145 @@ export const deleteTopicById = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: error.message,
+    });
+  }
+};
+
+
+// ======================================================
+// UPDATE TOPIC
+// ======================================================
+
+export const updateTopicById = async (req, res) => {
+  try {
+    console.log("UPDATE TOPIC API STARTED");
+
+    console.log("USER:", req.user);
+    console.log("BODY:", req.body);
+    console.log("FILE:", req.file);
+
+    // --------------------------------------------------
+    // Check logged-in user
+    // --------------------------------------------------
+
+    if (!req.user || !req.user.id) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized user",
+      });
+    }
+
+    const userId = req.user.id;
+    const { topicId } = req.params;
+
+    // --------------------------------------------------
+    // Validate topic ID
+    // --------------------------------------------------
+
+    if (!topicId || !Number.isInteger(Number(topicId))) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid topicId is required",
+      });
+    }
+
+    // --------------------------------------------------
+    // Get body data
+    // --------------------------------------------------
+
+    const {
+      name,
+      description,
+      coverImage,
+      coverImageUrl,
+      status,
+    } = req.body;
+
+    // --------------------------------------------------
+    // Check at least one field
+    // --------------------------------------------------
+
+    if (
+      name === undefined &&
+      description === undefined &&
+      coverImage === undefined &&
+      coverImageUrl === undefined &&
+      status === undefined &&
+      !req.file
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "At least one field is required to update",
+      });
+    }
+
+    // --------------------------------------------------
+    // Normalize status
+    // --------------------------------------------------
+
+    const normalizedStatus =
+      status !== undefined
+        ? status.toLowerCase()
+        : undefined;
+
+    if (
+      normalizedStatus !== undefined &&
+      !["active", "inactive"].includes(normalizedStatus)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid topic status",
+      });
+    }
+
+    // --------------------------------------------------
+    // Cover image
+    // --------------------------------------------------
+
+    let finalCoverImage;
+
+    if (req.file) {
+      finalCoverImage = await uploadFile(req.file);
+    } else if (coverImageUrl !== undefined) {
+      finalCoverImage = coverImageUrl;
+    } else if (coverImage !== undefined) {
+      finalCoverImage = coverImage;
+    }
+
+    // --------------------------------------------------
+    // Update topic
+    // --------------------------------------------------
+
+    const updatedTopic = await updateTopic(
+      topicId,
+      userId,
+      {
+        name,
+        description,
+        coverImage: finalCoverImage,
+        status: normalizedStatus,
+      }
+    );
+
+    if (!updatedTopic) {
+      return res.status(404).json({
+        success: false,
+        message: "Topic not found or unauthorized",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Topic updated successfully",
+      data: updatedTopic,
+    });
+
+  } catch (error) {
+    console.error("UPDATE TOPIC ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to update topic",
     });
   }
 };
