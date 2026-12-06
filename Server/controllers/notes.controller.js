@@ -395,6 +395,7 @@ import {
   getNotesByTopicId,
   getNotesData,
   updateNotesLayout,
+  updateNoteStatusService,
 } from "../services/notes.service.js";
 
 import { uploadFile } from "../utils/cloudinary.js";
@@ -909,6 +910,79 @@ export const updateNotesLayoutById = async (req, res) => {
       message:
         error.message ||
         "Failed to update note layout",
+    });
+  }
+};
+
+
+
+// ============================================
+// UPDATE NOTE STATUS
+// ============================================
+
+export const updateNoteStatus = async (req, res) => {
+  try {
+    const { noteId } = req.params;
+
+    const {
+      is_pinned,
+      is_favorite,
+      is_archived,
+      status,
+    } = req.body;
+
+    const userId = req.user.id;
+
+    // Validate boolean values
+    if (
+      typeof is_pinned !== "boolean" ||
+      typeof is_favorite !== "boolean" ||
+      typeof is_archived !== "boolean"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid note status values",
+      });
+    }
+
+    // Validate active / inactive
+    if (!["active", "inactive"].includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Status must be active or inactive",
+      });
+    }
+
+    const updatedNote = await updateNoteStatusService(
+      noteId,
+      userId,
+      {
+        is_pinned,
+        is_favorite,
+        is_archived,
+        status,
+      }
+    );
+
+    if (!updatedNote) {
+      return res.status(404).json({
+        success: false,
+        message: "Note not found",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Note status updated successfully",
+      data: updatedNote,
+    });
+
+  } catch (error) {
+    console.error("UPDATE NOTE STATUS ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
     });
   }
 };
