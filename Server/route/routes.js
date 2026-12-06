@@ -29,7 +29,7 @@
 
 import express from "express";
 import { getProfile, getUser, login, logout, refreshAccessToken, registerUser, verifyRegistrationOTP } from "../controllers/admin.controller.js";
-import { createNotes, deleteNotesById, getNoteDetailsById, getNotesByTopic, getNotesList, getNotesListData, updateNotesLayoutById } from "../controllers/notes.controller.js";
+import { createNotes, deleteNotesById, getNoteDetailsById, getNotesByTopic, getNotesList, getNotesListData, updateNotesLayoutById, updateNoteStatus } from "../controllers/notes.controller.js";
 import { createTopic, deleteTopicById, getTopicList, getTopicListById, updateTopicById } from "../controllers/topics.controller.js";
 import upload from "../middleware/upload.js";
 import { authMiddleware } from "../middleware/authMiddleware.js";
@@ -57,6 +57,7 @@ router.get("/notesbytopic/:topicId", authMiddleware, getNotesByTopic);
 router.get("/note-details/:notesId", authMiddleware, getNoteDetailsById);
 router.delete("/delete-notes/:notesId", authMiddleware, deleteNotesById);
 router.put("/notes/:notesId/layout", authMiddleware, updateNotesLayoutById);
+router.put("/update-note-status/:noteId", authMiddleware, updateNoteStatus);
 
 router.post("/logout", authMiddleware, logout);
 
