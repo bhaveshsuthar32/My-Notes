@@ -30,7 +30,7 @@
 import express from "express";
 import { getProfile, getUser, login, logout, refreshAccessToken, registerUser, verifyRegistrationOTP } from "../controllers/admin.controller.js";
 import { createNotes, deleteNotesById, getNoteDetailsById, getNotesByTopic, getNotesList, getNotesListData, updateNotesLayoutById } from "../controllers/notes.controller.js";
-import { createTopic, deleteTopicById, getTopicList, getTopicListById } from "../controllers/topics.controller.js";
+import { createTopic, deleteTopicById, getTopicList, getTopicListById, updateTopicById } from "../controllers/topics.controller.js";
 import upload from "../middleware/upload.js";
 import { authMiddleware } from "../middleware/authMiddleware.js";
 
@@ -48,6 +48,7 @@ router.post("/topics", authMiddleware, upload.single("coverImage"), createTopic)
 router.get("/getTopic", authMiddleware, getTopicList);
 router.get("/topic/:topicId", authMiddleware, getTopicListById);
 router.delete("/delete-topic/:topicId", authMiddleware, deleteTopicById);
+router.put("/update-topic/:topicId", authMiddleware, upload.single("coverImage"), updateTopicById);
 
 router.post("/notes", authMiddleware, upload.array("images"), createNotes);
 router.get("/getNotes", authMiddleware, getNotesList);
