@@ -966,7 +966,7 @@ Future<List<dynamic>> getNotesByTopicAPI(int topicId) async {
   final res = await _authorizedGet(
     Uri.parse('$baseURL/notesbytopic/$topicId'),
   );
-
+debugPrint("FETCHED NOTES: ${res.body}");
   if (res.statusCode == 200) {
     final decoded = jsonDecode(res.body);
 
@@ -1093,6 +1093,10 @@ Future<List<dynamic>> getNotesDataList() async {
 
     print("NOTES LIST STATUS: ${res.statusCode}");
     print("NOTES LIST RESPONSE: ${res.body}");
+
+
+    debugPrint("NOTES API RESPONSE: ${res.body}");
+    debugPrint("FETCHED NOTES: ${res.body}");
 
     if (res.statusCode == 200) {
       final decoded = jsonDecode(res.body);
@@ -2400,4 +2404,131 @@ Future<bool> deleteTopicAPI(int topicId) async {
       "Error ${response.statusCode}: $errorMessage",
     );
   }
+
+
+
+
+// ============================================================
+// UPDATE NOTE STATUS
+// ============================================================
+
+Future<Map<String, dynamic>> updateNoteStatusAPI({
+  required int noteId,
+  required bool isPinned,
+  required bool isFavorite,
+  required bool isArchived,
+  required String status,
+}) async {
+  try {
+    final Uri uri = Uri.parse(
+      "$baseURL/update-note-status/$noteId",
+    );
+
+    // Request body
+    final Map<String, dynamic> requestBody = {
+      "is_pinned": isPinned,
+      "is_favorite": isFavorite,
+      "is_archived": isArchived,
+      "status": status.toLowerCase(),
+    };
+
+    // --------------------------------------------------------
+    // FIRST REQUEST
+    // --------------------------------------------------------
+
+    var headers = await _jsonAuthHeaders();
+
+    var response = await http.put(
+      uri,
+      headers: headers,
+      body: jsonEncode(requestBody),
+    );
+
+    debugPrint(
+      "UPDATE NOTE STATUS: ${response.statusCode}",
+    );
+
+    debugPrint(
+      "UPDATE NOTE STATUS RESPONSE: ${response.body}",
+    );
+
+    // --------------------------------------------------------
+    // TOKEN REFRESH AND RETRY
+    // --------------------------------------------------------
+
+    if (response.statusCode == 401) {
+      debugPrint("ACCESS TOKEN EXPIRED - REFRESHING");
+
+      final bool refreshed = await refreshAccessToken();
+
+      if (!refreshed) {
+        throw Exception(
+          "Session expired. Please login again.",
+        );
+      }
+
+      headers = await _jsonAuthHeaders();
+
+      response = await http.put(
+        uri,
+        headers: headers,
+        body: jsonEncode(requestBody),
+      );
+
+      debugPrint(
+        "RETRY UPDATE NOTE STATUS: ${response.statusCode}",
+      );
+
+      debugPrint(
+        "RETRY RESPONSE: ${response.body}",
+      );
+    }
+
+    // --------------------------------------------------------
+    // SUCCESS
+    // --------------------------------------------------------
+
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300) {
+      final dynamic decodedData =
+          jsonDecode(response.body);
+
+      return Map<String, dynamic>.from(decodedData);
+    }
+
+    // --------------------------------------------------------
+    // ERROR
+    // --------------------------------------------------------
+
+    String errorMessage;
+
+    try {
+      final dynamic decodedError =
+          jsonDecode(response.body);
+
+      errorMessage =
+          decodedError["message"]?.toString() ??
+              "Failed to update note status";
+    } catch (_) {
+      errorMessage = response.body.isNotEmpty
+          ? response.body
+          : "Server error occurred";
+    }
+
+    throw Exception(
+      "Error ${response.statusCode}: $errorMessage",
+    );
+
+  } catch (e) {
+    debugPrint("UPDATE NOTE STATUS ERROR: $e");
+
+    throw Exception(
+      "Update note status error: $e",
+    );
+  }
 }
+
+}
+
+
+
