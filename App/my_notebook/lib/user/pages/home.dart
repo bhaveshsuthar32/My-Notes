@@ -1,4 +1,3 @@
-
 // import 'package:flutter/material.dart';
 // import 'package:my_notebook/theme/theme_provider.dart';
 // import 'package:provider/provider.dart';
@@ -34,10 +33,9 @@
 //   @override
 //   Widget build(BuildContext context) {
 //     final themeProvider = Provider.of<ThemeProvider>(context);
-    
+
 //     return Scaffold(
-      
-      
+
 //       body: SingleChildScrollView(
 //         child: Column(
 //           children: [
@@ -146,10 +144,6 @@
 //     );
 //   }
 
-
-
-
-
 // Widget _category_part() {
 //   final themeProvider = Provider.of<ThemeProvider>(context);
 
@@ -254,7 +248,7 @@
 //                       size: 32,
 //                     ),
 //                     const SizedBox(height: 8),
-//                     Text("Study", 
+//                     Text("Study",
 //                     style: TextStyle(
 //                       color: themeProvider.isDarkMode
 //                             ? Colors.black
@@ -291,7 +285,7 @@
 //                         fontWeight: FontWeight.w500,
 //                     ),
 //                     ),
-                     
+
 //                   ],
 //                 ),
 //               ),
@@ -302,7 +296,6 @@
 //     ),
 //   );
 // }
-
 
 //   // ───────────────── SORT TABS ─────────────────
 //   Widget _notes_list() {
@@ -457,9 +450,6 @@
 //     );
 //   }
 // }
-
-
-
 
 // import 'package:flutter/material.dart';
 
@@ -1316,8 +1306,6 @@
 //   }
 // }
 
-
-
 // import 'package:flutter/material.dart';
 // import 'package:my_notebook/user/pages/notes/notes_page.dart';
 // import 'package:my_notebook/user/pages/profile/profile_page.dart';
@@ -2105,27 +2093,6 @@
 //     );
 //   }
 // }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // import 'package:flutter/material.dart';
 // import 'package:my_notebook/services/api_services.dart';
@@ -3404,24 +3371,6 @@
 //   }
 // }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -3487,15 +3436,13 @@ class _HomeState extends State<Home> {
       // Same API used by NotesPage
       // --------------------------------------------------------
 
-      final notesData =
-          await ApiServices().getNotesDataList();
+      final notesData = await ApiServices().getNotesDataList();
 
       // --------------------------------------------------------
       // Load topics
       // --------------------------------------------------------
 
-      final topicsData =
-          await ApiServices().getTopicsAPI();
+      final topicsData = await ApiServices().getTopicsAPI();
 
       // --------------------------------------------------------
       // Load current user profile
@@ -3511,31 +3458,22 @@ class _HomeState extends State<Home> {
       Map<String, dynamic>? profile;
 
       try {
-        profile =
-            await ApiServices().getProfileAPI();
+        profile = await ApiServices().getProfileAPI();
       } catch (e) {
-        debugPrint(
-          "PROFILE API ERROR: $e",
-        );
+        debugPrint("PROFILE API ERROR: $e");
       }
 
       if (!mounted) return;
 
       setState(() {
-        notes =
-            List<dynamic>.from(notesData);
+        notes = List<dynamic>.from(notesData);
 
-        topics =
-            List<dynamic>.from(topicsData);
+        topics = List<dynamic>.from(topicsData);
 
         if (profile != null) {
-          final firstname =
-              profile["firstname"]
-                  ?.toString()
-                  .trim();
+          final firstname = profile["firstname"]?.toString().trim();
 
-          if (firstname != null &&
-              firstname.isNotEmpty) {
+          if (firstname != null && firstname.isNotEmpty) {
             userName = firstname;
           }
         }
@@ -3543,9 +3481,7 @@ class _HomeState extends State<Home> {
         isLoading = false;
       });
     } catch (e) {
-      debugPrint(
-        "HOME API ERROR: $e",
-      );
+      debugPrint("HOME API ERROR: $e");
 
       if (!mounted) return;
 
@@ -3589,10 +3525,7 @@ class _HomeState extends State<Home> {
   bool _isPinned(dynamic note) {
     return note["is_pinned"] == true ||
         note["is_pinned"] == 1 ||
-        note["is_pinned"]
-                ?.toString()
-                .toLowerCase() ==
-            "true";
+        note["is_pinned"]?.toString().toLowerCase() == "true";
   }
 
   // ============================================================
@@ -3602,10 +3535,7 @@ class _HomeState extends State<Home> {
   bool _isFavorite(dynamic note) {
     return note["is_favorite"] == true ||
         note["is_favorite"] == 1 ||
-        note["is_favorite"]
-                ?.toString()
-                .toLowerCase() ==
-            "true";
+        note["is_favorite"]?.toString().toLowerCase() == "true";
   }
 
   // ============================================================
@@ -3615,10 +3545,7 @@ class _HomeState extends State<Home> {
   bool _isArchived(dynamic note) {
     return note["is_archived"] == true ||
         note["is_archived"] == 1 ||
-        note["is_archived"]
-                ?.toString()
-                .toLowerCase() ==
-            "true";
+        note["is_archived"]?.toString().toLowerCase() == "true";
   }
 
   // ============================================================
@@ -3631,9 +3558,7 @@ class _HomeState extends State<Home> {
     }
 
     try {
-      return DateTime.parse(
-        value.toString(),
-      );
+      return DateTime.parse(value.toString());
     } catch (_) {
       return DateTime(2000);
     }
@@ -3649,14 +3574,11 @@ class _HomeState extends State<Home> {
     }
 
     try {
-      final date = DateTime.parse(
-        value.toString(),
-      );
+      final date = DateTime.parse(value.toString());
 
       final now = DateTime.now();
 
-      final difference =
-          now.difference(date);
+      final difference = now.difference(date);
 
       if (difference.inMinutes < 1) {
         return "Just now";
@@ -3684,16 +3606,13 @@ class _HomeState extends State<Home> {
   // GET FIRST IMAGE
   // ============================================================
 
-  String? getFirstImageUrl(
-    dynamic note,
-  ) {
+  String? getFirstImageUrl(dynamic note) {
     try {
       if (note["images"] == null) {
         return null;
       }
 
-      dynamic images =
-          note["images"];
+      dynamic images = note["images"];
 
       // --------------------------------------------
       // If backend returns JSON string
@@ -3715,22 +3634,16 @@ class _HomeState extends State<Home> {
         return null;
       }
 
-      final firstImage =
-          images[0];
+      final firstImage = images[0];
 
       // --------------------------------------------
       // Object
       // --------------------------------------------
 
-      if (firstImage is Map &&
-          firstImage["value"] != null) {
-        final imageUrl =
-            firstImage["value"]
-                .toString()
-                .trim();
+      if (firstImage is Map && firstImage["value"] != null) {
+        final imageUrl = firstImage["value"].toString().trim();
 
-        if (imageUrl.isNotEmpty &&
-            imageUrl != "null") {
+        if (imageUrl.isNotEmpty && imageUrl != "null") {
           return imageUrl;
         }
       }
@@ -3740,17 +3653,14 @@ class _HomeState extends State<Home> {
       // --------------------------------------------
 
       if (firstImage is String) {
-        final imageUrl =
-            firstImage.trim();
+        final imageUrl = firstImage.trim();
 
         if (imageUrl.isNotEmpty) {
           return imageUrl;
         }
       }
     } catch (e) {
-      debugPrint(
-        "IMAGE ERROR: $e",
-      );
+      debugPrint("IMAGE ERROR: $e");
     }
 
     return null;
@@ -3760,9 +3670,7 @@ class _HomeState extends State<Home> {
   // AS LIST
   // ============================================================
 
-  List<dynamic> _asList(
-    dynamic data,
-  ) {
+  List<dynamic> _asList(dynamic data) {
     if (data == null) {
       return [];
     }
@@ -3773,8 +3681,7 @@ class _HomeState extends State<Home> {
 
     if (data is String) {
       try {
-        final decoded =
-            jsonDecode(data);
+        final decoded = jsonDecode(data);
 
         if (decoded is List) {
           return decoded;
@@ -3791,12 +3698,9 @@ class _HomeState extends State<Home> {
   // SUBTITLE PREVIEW
   // ============================================================
 
-  String getSubtitlePreview(
-    dynamic note,
-  ) {
+  String getSubtitlePreview(dynamic note) {
     try {
-      dynamic subtitle =
-          note["subtitle"];
+      dynamic subtitle = note["subtitle"];
 
       if (subtitle == null) {
         return "";
@@ -3807,19 +3711,16 @@ class _HomeState extends State<Home> {
       // --------------------------------------------
 
       if (subtitle is String) {
-        final text =
-            subtitle.trim();
+        final text = subtitle.trim();
 
         if (text.isEmpty) {
           return "";
         }
 
         // JSON array hai
-        if (text.startsWith("[") ||
-            text.startsWith("{")) {
+        if (text.startsWith("[") || text.startsWith("{")) {
           try {
-            subtitle =
-                jsonDecode(text);
+            subtitle = jsonDecode(text);
           } catch (_) {
             return text;
           }
@@ -3833,14 +3734,9 @@ class _HomeState extends State<Home> {
       // --------------------------------------------
 
       if (subtitle is List) {
-        for (final item
-            in subtitle) {
-          if (item is Map &&
-              item["value"] != null) {
-            final value =
-                item["value"]
-                    .toString()
-                    .trim();
+        for (final item in subtitle) {
+          if (item is Map && item["value"] != null) {
+            final value = item["value"].toString().trim();
 
             if (value.isNotEmpty) {
               return value;
@@ -3849,9 +3745,7 @@ class _HomeState extends State<Home> {
         }
       }
     } catch (e) {
-      debugPrint(
-        "SUBTITLE PREVIEW ERROR: $e",
-      );
+      debugPrint("SUBTITLE PREVIEW ERROR: $e");
     }
 
     return "";
@@ -3861,12 +3755,9 @@ class _HomeState extends State<Home> {
   // CONTENT PREVIEW
   // ============================================================
 
-  String getContentPreview(
-    dynamic note,
-  ) {
+  String getContentPreview(dynamic note) {
     try {
-      dynamic preview =
-          note["preview"];
+      dynamic preview = note["preview"];
 
       // --------------------------------------------
       // If preview doesn't exist,
@@ -3874,27 +3765,22 @@ class _HomeState extends State<Home> {
       // --------------------------------------------
 
       if (preview == null) {
-        preview =
-            note["content"];
+        preview = note["content"];
       }
 
       if (preview == null) {
-        preview =
-            note["blocks"];
+        preview = note["blocks"];
       }
 
       if (preview == null) {
-        preview =
-            note["contentOrder"];
+        preview = note["contentOrder"];
       }
 
       if (preview == null) {
         return "No content";
       }
 
-      return _extractReadableText(
-        preview,
-      );
+      return _extractReadableText(preview);
     } catch (e) {
       return "No content";
     }
@@ -3904,9 +3790,7 @@ class _HomeState extends State<Home> {
   // EXTRACT READABLE TEXT
   // ============================================================
 
-  String _extractReadableText(
-    dynamic value,
-  ) {
+  String _extractReadableText(dynamic value) {
     if (value == null) {
       return "";
     }
@@ -3916,23 +3800,18 @@ class _HomeState extends State<Home> {
     // ----------------------------------------------------------
 
     if (value is String) {
-      final text =
-          value.trim();
+      final text = value.trim();
 
       if (text.isEmpty) {
         return "";
       }
 
       // JSON string
-      if (text.startsWith("[") ||
-          text.startsWith("{")) {
+      if (text.startsWith("[") || text.startsWith("{")) {
         try {
-          final decoded =
-              jsonDecode(text);
+          final decoded = jsonDecode(text);
 
-          return _extractReadableText(
-            decoded,
-          );
+          return _extractReadableText(decoded);
         } catch (_) {
           return text;
         }
@@ -3949,18 +3828,14 @@ class _HomeState extends State<Home> {
       final List<String> result = [];
 
       for (final item in value) {
-        final text =
-            _extractReadableText(
-          item,
-        );
+        final text = _extractReadableText(item);
 
         if (text.isNotEmpty) {
           result.add(text);
         }
 
         // Preview ke liye enough text
-        if (result.join(" ").length >
-            180) {
+        if (result.join(" ").length > 180) {
           break;
         }
       }
@@ -3984,13 +3859,9 @@ class _HomeState extends State<Home> {
         "subtitle",
       ];
 
-      for (final key
-          in possibleKeys) {
+      for (final key in possibleKeys) {
         if (value[key] != null) {
-          final text =
-              _extractReadableText(
-            value[key],
-          );
+          final text = _extractReadableText(value[key]);
 
           if (text.isNotEmpty) {
             return text;
@@ -4006,13 +3877,8 @@ class _HomeState extends State<Home> {
   // TOPIC NAME
   // ============================================================
 
-  String _getTopicName(
-    dynamic note,
-  ) {
-    final topic =
-        note["topicName"] ??
-            note["topic"] ??
-            note["category"];
+  String _getTopicName(dynamic note) {
+    final topic = note["topicName"] ?? note["topic"] ?? note["category"];
 
     if (topic == null) {
       return "";
@@ -4026,87 +3892,60 @@ class _HomeState extends State<Home> {
   // ============================================================
 
   @override
-  Widget build(
-    BuildContext context,
-  ) {
-    final theme =
-        Theme.of(context);
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
 
     return Container(
-      color:
-          theme.scaffoldBackgroundColor,
+      color: theme.scaffoldBackgroundColor,
       child: RefreshIndicator(
         color: primaryColor,
-        onRefresh:
-            _loadHomeData,
+        onRefresh: _loadHomeData,
         child: SingleChildScrollView(
-          physics:
-              const AlwaysScrollableScrollPhysics(),
+          physics: const AlwaysScrollableScrollPhysics(),
           child: Column(
-            crossAxisAlignment:
-                CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 18),
 
               // ==================================================
               // WELCOME
               // ==================================================
-
-              _buildWelcome(
-                context,
-              ),
+              _buildWelcome(context),
 
               const SizedBox(height: 22),
 
               // ==================================================
               // STATS
               // ==================================================
-
-              _buildStats(
-                context,
-              ),
+              _buildStats(context),
 
               const SizedBox(height: 28),
 
               // ==================================================
               // QUICK TOPICS
               // ==================================================
-
-              _buildSectionTitle(
-                context,
-                title: "Quick Topics",
-              ),
+              _buildSectionTitle(context, title: "Quick Topics"),
 
               const SizedBox(height: 14),
 
-              _buildCategories(
-                context,
-              ),
+              _buildCategories(context),
 
               const SizedBox(height: 28),
 
               // ==================================================
               // RECENT NOTES
               // ==================================================
-
-              _buildSectionTitle(
-                context,
-                title: "Recent Notes",
-              ),
+              _buildSectionTitle(context, title: "Recent Notes"),
 
               const SizedBox(height: 14),
 
               // SORT
-              _buildSortTabs(
-                context,
-              ),
+              _buildSortTabs(context),
 
               const SizedBox(height: 14),
 
               // TOP 5 NOTES
-              _buildNotes(
-                context,
-              ),
+              _buildNotes(context),
 
               const SizedBox(height: 30),
             ],
@@ -4120,126 +3959,76 @@ class _HomeState extends State<Home> {
   // WELCOME
   // ============================================================
 
-  Widget _buildWelcome(
-    BuildContext context,
-  ) {
+  Widget _buildWelcome(BuildContext context) {
     return Padding(
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 20,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
         width: double.infinity,
-        padding:
-            const EdgeInsets.all(20),
-        decoration:
-            BoxDecoration(
-          gradient:
-              const LinearGradient(
-            begin:
-                Alignment.topLeft,
-            end:
-                Alignment.bottomRight,
-            colors: [
-              Color(0xFF7775F2),
-              Color(0xFF4E4DE7),
-            ],
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF7775F2), Color(0xFF4E4DE7)],
           ),
-          borderRadius:
-              BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(24),
           boxShadow: [
             BoxShadow(
-              color: primaryColor
-                  .withOpacity(0.20),
+              color: primaryColor.withOpacity(0.20),
               blurRadius: 18,
-              offset:
-                  const Offset(0, 8),
+              offset: const Offset(0, 8),
             ),
           ],
         ),
         child: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 // DUMMY PROFILE IMAGE
-
                 Container(
                   width: 48,
                   height: 48,
-                  decoration:
-                      BoxDecoration(
-                    shape:
-                        BoxShape.circle,
-                    border: Border.all(
-                      color: Colors
-                          .white
-                          .withOpacity(
-                        0.35,
-                      ),
-                    ),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white.withOpacity(0.35)),
                   ),
                   child: ClipOval(
-                    child:
-                        Image.network(
+                    child: Image.network(
                       // "https://i.pravatar.cc/150?img=12",
                       "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRD7gYbCl149tU91lp5-CWNRgUCt8wm3fqOa9DgKOtDkA&s=10",
                       fit: BoxFit.cover,
-                      errorBuilder:
-                          (
-                        context,
-                        error,
-                        stackTrace,
-                      ) {
+                      errorBuilder: (context, error, stackTrace) {
                         return const Icon(
-                          Icons
-                              .person_rounded,
-                          color:
-                              Colors.white,
+                          Icons.person_rounded,
+                          color: Colors.white,
                         );
                       },
                     ),
                   ),
                 ),
 
-                const SizedBox(
-                  width: 12,
-                ),
+                const SizedBox(width: 12),
 
                 Expanded(
                   child: Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment
-                            .start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text(
                         "Hello,",
-                        style:
-                            TextStyle(
-                          color: Colors
-                              .white70,
-                          fontSize: 13,
-                        ),
+                        style: TextStyle(color: Colors.white70, fontSize: 13),
                       ),
 
-                      const SizedBox(
-                        height: 2,
-                      ),
+                      const SizedBox(height: 2),
 
                       Text(
                         "$userName 👋",
                         maxLines: 1,
-                        overflow:
-                            TextOverflow
-                                .ellipsis,
-                        style:
-                            const TextStyle(
-                          color:
-                              Colors.white,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
                           fontSize: 20,
-                          fontWeight:
-                              FontWeight.w700,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ],
@@ -4249,57 +4038,35 @@ class _HomeState extends State<Home> {
                 Container(
                   width: 42,
                   height: 42,
-                  decoration:
-                      BoxDecoration(
-                    color: Colors
-                        .white
-                        .withOpacity(
-                      0.14,
-                    ),
-                    borderRadius:
-                        BorderRadius
-                            .circular(
-                      13,
-                    ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(13),
                   ),
-                  child:
-                      const Icon(
-                    Icons
-                        .notifications_none_rounded,
-                    color:
-                        Colors.white,
+                  child: const Icon(
+                    Icons.notifications_none_rounded,
+                    color: Colors.white,
                     size: 23,
                   ),
                 ),
               ],
             ),
 
-            const SizedBox(
-              height: 22,
-            ),
+            const SizedBox(height: 22),
 
             const Text(
               "Capture your ideas.",
               style: TextStyle(
-                color:
-                    Colors.white,
+                color: Colors.white,
                 fontSize: 25,
-                fontWeight:
-                    FontWeight.w700,
+                fontWeight: FontWeight.w700,
               ),
             ),
 
-            const SizedBox(
-              height: 5,
-            ),
+            const SizedBox(height: 5),
 
             const Text(
               "Organize your knowledge in one place.",
-              style: TextStyle(
-                color:
-                    Colors.white70,
-                fontSize: 13.5,
-              ),
+              style: TextStyle(color: Colors.white70, fontSize: 13.5),
             ),
           ],
         ),
@@ -4311,55 +4078,39 @@ class _HomeState extends State<Home> {
   // STATS
   // ============================================================
 
-  Widget _buildStats(
-    BuildContext context,
-  ) {
+  Widget _buildStats(BuildContext context) {
     return Padding(
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 20,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Row(
         children: [
           Expanded(
             child: _statCard(
               context,
-              icon: Icons
-                  .description_outlined,
+              icon: Icons.description_outlined,
               title: "Notes",
-              value:
-                  notesCount.toString(),
+              value: notesCount.toString(),
             ),
           ),
 
-          const SizedBox(
-            width: 10,
-          ),
+          const SizedBox(width: 10),
 
           Expanded(
             child: _statCard(
               context,
-              icon: Icons
-                  .folder_outlined,
+              icon: Icons.folder_outlined,
               title: "Topics",
-              value:
-                  topicsCount.toString(),
+              value: topicsCount.toString(),
             ),
           ),
 
-          const SizedBox(
-            width: 10,
-          ),
+          const SizedBox(width: 10),
 
           Expanded(
             child: _statCard(
               context,
-              icon: Icons
-                  .favorite_border_rounded,
+              icon: Icons.favorite_border_rounded,
               title: "Favorite",
-              value:
-                  favoriteCount
-                      .toString(),
+              value: favoriteCount.toString(),
             ),
           ),
         ],
@@ -4377,90 +4128,49 @@ class _HomeState extends State<Home> {
     required String title,
     required String value,
   }) {
-    final theme =
-        Theme.of(context);
+    final theme = Theme.of(context);
 
-    final isDark =
-        theme.brightness ==
-            Brightness.dark;
+    final isDark = theme.brightness == Brightness.dark;
 
     return Container(
-      padding:
-          const EdgeInsets.all(13),
-      decoration:
-          BoxDecoration(
-        color:
-            theme.cardColor,
-        borderRadius:
-            BorderRadius.circular(18),
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isDark
-              ? const Color(
-                  0xFF30303D,
-                )
-              : const Color(
-                  0xFFEAEAF4,
-                ),
+          color: isDark ? const Color(0xFF30303D) : const Color(0xFFEAEAF4),
         ),
       ),
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment
-                .start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             width: 36,
             height: 36,
-            decoration:
-                BoxDecoration(
-              color: isDark
-                  ? const Color(
-                      0xFF292844,
-                    )
-                  : const Color(
-                      0xFFF0F0FF,
-                    ),
-              borderRadius:
-                  BorderRadius.circular(
-                11,
-              ),
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF292844) : const Color(0xFFF0F0FF),
+              borderRadius: BorderRadius.circular(11),
             ),
-            child: Icon(
-              icon,
-              color:
-                  primaryColor,
-              size: 20,
-            ),
+            child: Icon(icon, color: primaryColor, size: 20),
           ),
 
-          const SizedBox(
-            height: 10,
-          ),
+          const SizedBox(height: 10),
 
           Text(
             value,
             style: TextStyle(
-              color: theme
-                  .textTheme
-                  .bodyLarge
-                  ?.color,
+              color: theme.textTheme.bodyLarge?.color,
               fontSize: 20,
-              fontWeight:
-                  FontWeight.w700,
+              fontWeight: FontWeight.w700,
             ),
           ),
 
-          const SizedBox(
-            height: 2,
-          ),
+          const SizedBox(height: 2),
 
           Text(
             title,
             style: TextStyle(
-              color: theme
-                  .textTheme
-                  .bodySmall
-                  ?.color,
+              color: theme.textTheme.bodySmall?.color,
               fontSize: 12,
             ),
           ),
@@ -4473,28 +4183,17 @@ class _HomeState extends State<Home> {
   // SECTION TITLE
   // ============================================================
 
-  Widget _buildSectionTitle(
-    BuildContext context, {
-    required String title,
-  }) {
-    final theme =
-        Theme.of(context);
+  Widget _buildSectionTitle(BuildContext context, {required String title}) {
+    final theme = Theme.of(context);
 
     return Padding(
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 20,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Text(
         title,
         style: TextStyle(
-          color: theme
-              .textTheme
-              .titleLarge
-              ?.color,
+          color: theme.textTheme.titleLarge?.color,
           fontSize: 19,
-          fontWeight:
-              FontWeight.w700,
+          fontWeight: FontWeight.w700,
         ),
       ),
     );
@@ -4504,60 +4203,27 @@ class _HomeState extends State<Home> {
   // QUICK TOPICS
   // ============================================================
 
-  Widget _buildCategories(
-    BuildContext context,
-  ) {
+  Widget _buildCategories(BuildContext context) {
     final categories = [
-      {
-        "title": "Personal",
-        "icon":
-            Icons.person_outline_rounded,
-      },
-      {
-        "title": "Work",
-        "icon":
-            Icons.work_outline_rounded,
-      },
-      {
-        "title": "Study",
-        "icon":
-            Icons.school_outlined,
-      },
-      {
-        "title": "Ideas",
-        "icon":
-            Icons.lightbulb_outline_rounded,
-      },
+      {"title": "Personal", "icon": Icons.person_outline_rounded},
+      {"title": "Work", "icon": Icons.work_outline_rounded},
+      {"title": "Study", "icon": Icons.school_outlined},
+      {"title": "Ideas", "icon": Icons.lightbulb_outline_rounded},
     ];
 
     return SizedBox(
       height: 104,
       child: ListView.separated(
-        padding:
-            const EdgeInsets.symmetric(
-          horizontal: 20,
-        ),
-        scrollDirection:
-            Axis.horizontal,
-        physics:
-            const BouncingScrollPhysics(),
-        itemCount:
-            categories.length,
-        separatorBuilder:
-            (_, __) =>
-                const SizedBox(
-          width: 12,
-        ),
-        itemBuilder:
-            (context, index) {
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        itemCount: categories.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        itemBuilder: (context, index) {
           return _categoryCard(
             context,
-            title:
-                categories[index]
-                    ["title"] as String,
-            icon:
-                categories[index]
-                    ["icon"] as IconData,
+            title: categories[index]["title"] as String,
+            icon: categories[index]["icon"] as IconData,
             index: index,
           );
         },
@@ -4575,12 +4241,9 @@ class _HomeState extends State<Home> {
     required IconData icon,
     required int index,
   }) {
-    final theme =
-        Theme.of(context);
+    final theme = Theme.of(context);
 
-    final isDark =
-        theme.brightness ==
-            Brightness.dark;
+    final isDark = theme.brightness == Brightness.dark;
 
     final colors = [
       const Color(0xFFEDEBFF),
@@ -4591,47 +4254,25 @@ class _HomeState extends State<Home> {
 
     return Container(
       width: 105,
-      padding:
-          const EdgeInsets.all(13),
-      decoration:
-          BoxDecoration(
-        color:
-            theme.cardColor,
-        borderRadius:
-            BorderRadius.circular(18),
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: theme.cardColor,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isDark
-              ? const Color(
-                  0xFF30303D,
-                )
-              : const Color(
-                  0xFFEAEAF4,
-                ),
+          color: isDark ? const Color(0xFF30303D) : const Color(0xFFEAEAF4),
         ),
       ),
       child: Column(
-        crossAxisAlignment:
-            CrossAxisAlignment
-                .start,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
             width: 39,
             height: 39,
-            decoration:
-                BoxDecoration(
-              color:
-                  colors[index],
-              borderRadius:
-                  BorderRadius.circular(
-                12,
-              ),
+            decoration: BoxDecoration(
+              color: colors[index],
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(
-              icon,
-              color:
-                  primaryColor,
-              size: 21,
-            ),
+            child: Icon(icon, color: primaryColor, size: 21),
           ),
 
           const Spacer(),
@@ -4639,16 +4280,11 @@ class _HomeState extends State<Home> {
           Text(
             title,
             maxLines: 1,
-            overflow:
-                TextOverflow.ellipsis,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: theme
-                  .textTheme
-                  .bodyLarge
-                  ?.color,
+              color: theme.textTheme.bodyLarge?.color,
               fontSize: 13,
-              fontWeight:
-                  FontWeight.w600,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -4660,56 +4296,25 @@ class _HomeState extends State<Home> {
   // SORT TABS
   // ============================================================
 
-  Widget _buildSortTabs(
-    BuildContext context,
-  ) {
-    final theme =
-        Theme.of(context);
+  Widget _buildSortTabs(BuildContext context) {
+    final theme = Theme.of(context);
 
-    final isDark =
-        theme.brightness ==
-            Brightness.dark;
+    final isDark = theme.brightness == Brightness.dark;
 
     return Padding(
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 20,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
         height: 46,
-        padding:
-            const EdgeInsets.all(4),
-        decoration:
-            BoxDecoration(
-          color: isDark
-              ? const Color(
-                  0xFF252530,
-                )
-              : const Color(
-                  0xFFEDEDF8,
-                ),
-          borderRadius:
-              BorderRadius.circular(
-            14,
-          ),
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF252530) : const Color(0xFFEDEDF8),
+          borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
           children: [
-            _sortItem(
-              context,
-              "New",
-              0,
-            ),
-            _sortItem(
-              context,
-              "Oldest",
-              1,
-            ),
-            _sortItem(
-              context,
-              "Latest",
-              2,
-            ),
+            _sortItem(context, "New", 0),
+            _sortItem(context, "Oldest", 1),
+            _sortItem(context, "Latest", 2),
           ],
         ),
       ),
@@ -4720,63 +4325,37 @@ class _HomeState extends State<Home> {
   // SORT ITEM
   // ============================================================
 
-  Widget _sortItem(
-    BuildContext context,
-    String title,
-    int index,
-  ) {
-    final theme =
-        Theme.of(context);
+  Widget _sortItem(BuildContext context, String title, int index) {
+    final theme = Theme.of(context);
 
-    final isDark =
-        theme.brightness ==
-            Brightness.dark;
+    final isDark = theme.brightness == Brightness.dark;
 
-    final isSelected =
-        selectedIndex == index;
+    final isSelected = selectedIndex == index;
 
     return Expanded(
       child: GestureDetector(
         onTap: () {
           setState(() {
-            selectedIndex =
-                index;
+            selectedIndex = index;
           });
         },
-        child:
-            AnimatedContainer(
-          duration:
-              const Duration(
-            milliseconds: 220,
-          ),
-          alignment:
-              Alignment.center,
-          decoration:
-              BoxDecoration(
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
             color: isSelected
-                ? (isDark
-                    ? const Color(
-                        0xFF353543,
-                      )
-                    : Colors.white)
+                ? (isDark ? const Color(0xFF353543) : Colors.white)
                 : Colors.transparent,
-            borderRadius:
-                BorderRadius.circular(
-              11,
-            ),
+            borderRadius: BorderRadius.circular(11),
           ),
           child: Text(
             title,
             style: TextStyle(
               fontSize: 12,
-              fontWeight:
-                  FontWeight.w600,
+              fontWeight: FontWeight.w600,
               color: isSelected
                   ? primaryColor
-                  : theme
-                      .textTheme
-                      .bodySmall
-                      ?.color,
+                  : theme.textTheme.bodySmall?.color,
             ),
           ),
         ),
@@ -4788,63 +4367,38 @@ class _HomeState extends State<Home> {
   // NOTES
   // ============================================================
 
-  Widget _buildNotes(
-    BuildContext context,
-  ) {
+  Widget _buildNotes(BuildContext context) {
     if (isLoading) {
       return const Padding(
-        padding:
-            EdgeInsets.symmetric(
-          vertical: 30,
-        ),
-        child: Center(
-          child:
-              CircularProgressIndicator(
-            color: primaryColor,
-          ),
-        ),
+        padding: EdgeInsets.symmetric(vertical: 30),
+        child: Center(child: CircularProgressIndicator(color: primaryColor)),
       );
     }
 
     if (errorMessage != null) {
-      return _buildError(
-        context,
-      );
+      return _buildError(context);
     }
 
     if (notes.isEmpty) {
-      return _emptyNotes(
-        context,
-      );
+      return _emptyNotes(context);
     }
 
     // ----------------------------------------------------------
     // COPY
     // ----------------------------------------------------------
 
-    List<dynamic> data =
-        List<dynamic>.from(
-      notes,
-    );
+    List<dynamic> data = List<dynamic>.from(notes);
 
     // ----------------------------------------------------------
     // LATEST / NEWEST FIRST
     // ----------------------------------------------------------
 
     data.sort((a, b) {
-      final dateA =
-          _getDate(
-        a["created_at"],
-      );
+      final dateA = _getDate(a["created_at"]);
 
-      final dateB =
-          _getDate(
-        b["created_at"],
-      );
+      final dateB = _getDate(b["created_at"]);
 
-      return dateB.compareTo(
-        dateA,
-      );
+      return dateB.compareTo(dateA);
     });
 
     // ----------------------------------------------------------
@@ -4852,32 +4406,21 @@ class _HomeState extends State<Home> {
     // ----------------------------------------------------------
 
     if (selectedIndex == 1) {
-      data =
-          data.reversed.toList();
+      data = data.reversed.toList();
     }
 
     // ----------------------------------------------------------
     // ONLY 5 NOTES
     // ----------------------------------------------------------
 
-    final recentNotes =
-        data.take(5).toList();
+    final recentNotes = data.take(5).toList();
 
     return Padding(
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 20,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
-        children:
-            recentNotes.map(
-          (note) {
-            return _buildNoteCard(
-              context,
-              note,
-            );
-          },
-        ).toList(),
+        children: recentNotes.map((note) {
+          return _buildNoteCard(context, note);
+        }).toList(),
       ),
     );
   }
@@ -4886,27 +4429,16 @@ class _HomeState extends State<Home> {
   // NOTE CARD
   // ============================================================
 
-  Widget _buildNoteCard(
-    BuildContext context,
-    dynamic note,
-  ) {
-    final theme =
-        Theme.of(context);
+  Widget _buildNoteCard(BuildContext context, dynamic note) {
+    final theme = Theme.of(context);
 
-    final isDark =
-        theme.brightness ==
-            Brightness.dark;
+    final isDark = theme.brightness == Brightness.dark;
 
     // ----------------------------------------------------------
     // TITLE
     // ----------------------------------------------------------
 
-    final title =
-        note["title"]
-                ?.toString()
-                .trim()
-                .isNotEmpty ==
-            true
+    final title = note["title"]?.toString().trim().isNotEmpty == true
         ? note["title"].toString()
         : "Untitled Note";
 
@@ -4914,76 +4446,42 @@ class _HomeState extends State<Home> {
     // SUBTITLE
     // ----------------------------------------------------------
 
-    final subtitle =
-        getSubtitlePreview(
-      note,
-    );
+    final subtitle = getSubtitlePreview(note);
 
     // ----------------------------------------------------------
     // CONTENT
     // ----------------------------------------------------------
 
-    final content =
-        getContentPreview(
-      note,
-    );
+    final content = getContentPreview(note);
 
     // ----------------------------------------------------------
     // TOPIC
     // ----------------------------------------------------------
 
-    final topic =
-        _getTopicName(
-      note,
-    );
+    final topic = _getTopicName(note);
 
     // ----------------------------------------------------------
     // IMAGE
     // ----------------------------------------------------------
 
-    final imageUrl =
-        getFirstImageUrl(
-      note,
-    );
+    final imageUrl = getFirstImageUrl(note);
 
     // ----------------------------------------------------------
     // PIN / FAVORITE
     // ----------------------------------------------------------
 
-    final pinned =
-        _isPinned(note);
+    final pinned = _isPinned(note);
 
-    final favorite =
-        _isFavorite(note);
+    final favorite = _isFavorite(note);
 
     return Container(
-      margin:
-          const EdgeInsets.only(
-        bottom: 10,
-      ),
-      padding:
-          const EdgeInsets.all(
-        9,
-      ),
-      decoration:
-          BoxDecoration(
-        color: isDark
-            ? const Color(
-                0xFF1C1C25,
-              )
-            : Colors.white,
-        borderRadius:
-            BorderRadius.circular(
-          14,
-        ),
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(9),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1C1C25) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: isDark
-              ? const Color(
-                  0xFF2B2B36,
-                )
-              : const Color(
-                  0xFFEAEAF1,
-                ),
+          color: isDark ? const Color(0xFF2B2B36) : const Color(0xFFEAEAF1),
         ),
       ),
       child: Column(
@@ -4991,230 +4489,261 @@ class _HomeState extends State<Home> {
           // ======================================================
           // TOP ROW
           // ======================================================
-
           Row(
-            crossAxisAlignment:
-                CrossAxisAlignment
-                    .start,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // ------------------------------------------------
               // IMAGE / NOTE ICON
               // ------------------------------------------------
-
               Container(
                 width: 58,
                 height: 58,
-                decoration:
-                    BoxDecoration(
+                decoration: BoxDecoration(
                   color: isDark
-                      ? const Color(
-                          0xFF292844,
-                        )
-                      : const Color(
-                          0xFFEDEBFF,
-                        ),
-                  borderRadius:
-                      BorderRadius.circular(
-                    12,
-                  ),
+                      ? const Color(0xFF292844)
+                      : const Color(0xFFEDEBFF),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                clipBehavior:
-                    Clip.antiAlias,
-                child: imageUrl !=
-                            null &&
-                        imageUrl
-                            .isNotEmpty
+                clipBehavior: Clip.antiAlias,
+                child: imageUrl != null && imageUrl.isNotEmpty
                     ? Image.network(
                         imageUrl,
                         fit: BoxFit.cover,
-                        errorBuilder:
-                            (
-                          context,
-                          error,
-                          stackTrace,
-                        ) {
-                          return _noteIcon(
-                            isDark,
-                          );
+                        errorBuilder: (context, error, stackTrace) {
+                          return _noteIcon(isDark);
                         },
                       )
-                    : _noteIcon(
-                        isDark,
-                      ),
+                    : _noteIcon(isDark),
               ),
 
-              const SizedBox(
-                width: 12,
-              ),
+              const SizedBox(width: 12),
 
               // ------------------------------------------------
               // CONTENT
               // ------------------------------------------------
-
               Expanded(
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment
-                          .start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // TITLE + PIN/FAVORITE
-
                     Row(
                       children: [
                         Expanded(
-                          child:
-                              Text(
+                          child: Text(
                             title,
                             maxLines: 1,
-                            overflow:
-                                TextOverflow
-                                    .ellipsis,
-                            style:
-                                TextStyle(
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
                               color: isDark
                                   ? Colors.white
-                                  : const Color(
-                                      0xFF20202B,
-                                    ),
-                              fontSize:
-                                  14,
-                              fontWeight:
-                                  FontWeight
-                                      .w700,
+                                  : const Color(0xFF20202B),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
 
                         if (pinned)
                           const Padding(
-                            padding:
-                                EdgeInsets
-                                    .only(
-                              left: 5,
-                            ),
-                            child:
-                                Icon(
-                              Icons
-                                  .push_pin_rounded,
-                              color:
-                                  primaryColor,
+                            padding: EdgeInsets.only(left: 5),
+                            child: Icon(
+                              Icons.push_pin_rounded,
+                              color: primaryColor,
                               size: 16,
                             ),
                           ),
 
                         if (favorite)
                           const Padding(
-                            padding:
-                                EdgeInsets
-                                    .only(
-                              left: 5,
-                            ),
-                            child:
-                                Icon(
-                              Icons
-                                  .favorite_rounded,
-                              color:
-                                  Colors
-                                      .redAccent,
+                            padding: EdgeInsets.only(left: 5),
+                            child: Icon(
+                              Icons.favorite_rounded,
+                              color: Colors.redAccent,
                               size: 16,
                             ),
                           ),
                       ],
                     ),
 
-                    const SizedBox(
-                      height: 4,
-                    ),
+                    const SizedBox(height: 4),
 
                     // ------------------------------------------------
                     // SUBTITLE / CONTENT
                     // ------------------------------------------------
-
                     Text(
-                      subtitle.isNotEmpty
-                          ? subtitle
-                          : content,
+                      subtitle.isNotEmpty ? subtitle : content,
                       maxLines: 2,
-                      overflow:
-                          TextOverflow
-                              .ellipsis,
-                      style:
-                          TextStyle(
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
                         color: isDark
                             ? Colors.white60
-                            : const Color(
-                                0xFF777786,
-                              ),
+                            : const Color(0xFF777786),
                         fontSize: 11,
                         height: 1.35,
                       ),
                     ),
 
-                    const SizedBox(
-                      height: 5,
-                    ),
+                    const SizedBox(height: 5),
 
                     // ------------------------------------------------
                     // TOPIC + DATE
                     // ------------------------------------------------
+                    // Row(
+                    //   children: [
+                    //     if (topic.isNotEmpty)
+                    //       Flexible(
+                    //         child: Text(
+                    //           topic,
+                    //           maxLines: 1,
+                    //           overflow: TextOverflow.ellipsis,
+                    //           style: const TextStyle(
+                    //             color: Color(0xFF777786),
+                    //             fontSize: 10,
+                    //           ),
+                    //         ),
+                    //       ),
 
+                    //     if (topic.isNotEmpty && note["created_at"] != null)
+                    //       const Text(
+                    //         "  •  ",
+                    //         style: TextStyle(
+                    //           color: Color(0xFFAAAAAF),
+                    //           fontSize: 10,
+                    //         ),
+                    //       ),
+
+                    //     Text(
+                    //       _formatDate(note["created_at"]),
+                    //       style: TextStyle(
+                    //         color: isDark
+                    //             ? Colors.white38
+                    //             : const Color(0xFF9999A4),
+                    //         fontSize: 10,
+                    //       ),
+                    //     ),
+                    //     Container(
+                    //       // margin: EdgeInsets.only(left: 30 ),
+                    //       alignment: MainAxisAlignment.end,
+                    //       child:
+                    //     Align(
+                    //       alignment: Alignment.centerRight,
+
+                    //       child: InkWell(
+                    //         onTap: () {
+                    //           Navigator.push(
+                    //             context,
+                    //             MaterialPageRoute(
+                    //               builder: (context) => ViewNotes(
+                    //                 note: Map<String, dynamic>.from(note),
+                    //               ),
+                    //             ),
+                    //           );
+                    //         },
+                    //         borderRadius: BorderRadius.circular(8),
+                    //         child: Padding(
+                    //           padding: const EdgeInsets.symmetric(
+                    //             horizontal: 5,
+                    //             vertical: 4,
+                    //           ),
+                    //           child: Row(
+                    //             mainAxisSize: MainAxisSize.min,
+                    //             children: [
+                    //               Text(
+                    //                 "View",
+                    //                 style: const TextStyle(
+                    //                   color: primaryColor,
+                    //                   fontSize: 11,
+                    //                   fontWeight: FontWeight.w700,
+                    //                 ),
+                    //               ),
+
+                    //               const SizedBox(width: 3),
+
+                    //               const Icon(
+                    //                 Icons.arrow_forward_rounded,
+                    //                 color: primaryColor,
+                    //                 size: 16,
+                    //               ),
+                    //             ],
+                    //           ),
+                    //         ),
+                    //       ),
+                    //     ),
+                    //     )
+
+                    //   ],
                     Row(
                       children: [
-                        if (topic
-                            .isNotEmpty)
+                        if (topic.isNotEmpty)
                           Flexible(
-                            child:
-                                Text(
+                            child: Text(
                               topic,
-                              maxLines:
-                                  1,
-                              overflow:
-                                  TextOverflow
-                                      .ellipsis,
-                              style:
-                                  const TextStyle(
-                                color:
-                                    Color(
-                                  0xFF777786,
-                                ),
-                                fontSize:
-                                    10,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Color(0xFF777786),
+                                fontSize: 10,
                               ),
                             ),
                           ),
 
-                        if (topic
-                                .isNotEmpty &&
-                            note["created_at"] !=
-                                null)
+                        if (topic.isNotEmpty && note["created_at"] != null)
                           const Text(
                             "  •  ",
-                            style:
-                                TextStyle(
-                              color:
-                                  Color(
-                                0xFFAAAAAF,
-                              ),
-                              fontSize:
-                                  10,
+                            style: TextStyle(
+                              color: Color(0xFFAAAAAF),
+                              fontSize: 10,
                             ),
                           ),
 
                         Text(
-                          _formatDate(
-                            note[
-                                "created_at"],
-                          ),
-                          style:
-                              TextStyle(
+                          _formatDate(note["created_at"]),
+                          style: TextStyle(
                             color: isDark
-                                ? Colors
-                                    .white38
-                                : const Color(
-                                    0xFF9999A4,
+                                ? Colors.white38
+                                : const Color(0xFF9999A4),
+                            fontSize: 10,
+                          ),
+                        ),
+
+                        const Spacer(),
+
+                        InkWell(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => ViewNotes(
+                                  note: Map<String, dynamic>.from(note),
+                                ),
+                              ),
+                            );
+                          },
+                          borderRadius: BorderRadius.circular(8),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 5,
+                              vertical: 4,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text(
+                                  "View",
+                                  style: TextStyle(
+                                    color: primaryColor,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
                                   ),
-                            fontSize:
-                                10,
+                                ),
+                                const SizedBox(width: 3),
+                                const Icon(
+                                  Icons.arrow_forward_rounded,
+                                  color: primaryColor,
+                                  size: 16,
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ],
@@ -5223,78 +4752,6 @@ class _HomeState extends State<Home> {
                 ),
               ),
             ],
-          ),
-
-          const SizedBox(
-            height: 8,
-          ),
-
-          // ======================================================
-          // VIEW BUTTON
-          // ======================================================
-
-          Align(
-            alignment:
-                Alignment.centerRight,
-            child: InkWell(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder:
-                        (context) =>
-                            ViewNotes(
-                      note:
-                          Map<String,
-                              dynamic>.from(
-                        note,
-                      ),
-                    ),
-                  ),
-                );
-              },
-              borderRadius:
-                  BorderRadius.circular(
-                8,
-              ),
-              child: Padding(
-                padding:
-                    const EdgeInsets
-                        .symmetric(
-                  horizontal: 5,
-                  vertical: 4,
-                ),
-                child: Row(
-                  mainAxisSize:
-                      MainAxisSize.min,
-                  children: [
-                    Text(
-                      "View",
-                      style:
-                          const TextStyle(
-                        color:
-                            primaryColor,
-                        fontSize: 11,
-                        fontWeight:
-                            FontWeight.w700,
-                      ),
-                    ),
-
-                    const SizedBox(
-                      width: 3,
-                    ),
-
-                    const Icon(
-                      Icons
-                          .arrow_forward_rounded,
-                      color:
-                          primaryColor,
-                      size: 16,
-                    ),
-                  ],
-                ),
-              ),
-            ),
           ),
         ],
       ),
@@ -5305,16 +4762,11 @@ class _HomeState extends State<Home> {
   // NOTE ICON
   // ============================================================
 
-  Widget _noteIcon(
-    bool isDark,
-  ) {
+  Widget _noteIcon(bool isDark) {
     return Center(
       child: Icon(
-        Icons
-            .description_rounded,
-        color: isDark
-            ? Colors.white70
-            : primaryColor,
+        Icons.description_rounded,
+        color: isDark ? Colors.white70 : primaryColor,
         size: 28,
       ),
     );
@@ -5324,75 +4776,46 @@ class _HomeState extends State<Home> {
   // EMPTY NOTES
   // ============================================================
 
-  Widget _emptyNotes(
-    BuildContext context,
-  ) {
-    final theme =
-        Theme.of(context);
+  Widget _emptyNotes(BuildContext context) {
+    final theme = Theme.of(context);
 
     return Padding(
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 30,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
       child: Center(
         child: Column(
           children: [
             Container(
               width: 70,
               height: 70,
-              decoration:
-                  BoxDecoration(
-                color:
-                    const Color(
-                  0xFFEDEBFF,
-                ),
-                borderRadius:
-                    BorderRadius.circular(
-                  22,
-                ),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEDEBFF),
+                borderRadius: BorderRadius.circular(22),
               ),
-              child:
-                  const Icon(
-                Icons
-                    .note_add_outlined,
-                color:
-                    primaryColor,
+              child: const Icon(
+                Icons.note_add_outlined,
+                color: primaryColor,
                 size: 32,
               ),
             ),
 
-            const SizedBox(
-              height: 14,
-            ),
+            const SizedBox(height: 14),
 
             Text(
               "No notes yet",
               style: TextStyle(
-                color: theme
-                    .textTheme
-                    .titleMedium
-                    ?.color,
+                color: theme.textTheme.titleMedium?.color,
                 fontSize: 17,
-                fontWeight:
-                    FontWeight.w700,
+                fontWeight: FontWeight.w700,
               ),
             ),
 
-            const SizedBox(
-              height: 5,
-            ),
+            const SizedBox(height: 5),
 
             Text(
               "Create your first note and start\nbuilding your knowledge.",
-              textAlign:
-                  TextAlign.center,
+              textAlign: TextAlign.center,
               style: TextStyle(
-                color: theme
-                    .textTheme
-                    .bodySmall
-                    ?.color,
+                color: theme.textTheme.bodySmall?.color,
                 fontSize: 13,
               ),
             ),
@@ -5406,56 +4829,36 @@ class _HomeState extends State<Home> {
   // ERROR
   // ============================================================
 
-  Widget _buildError(
-    BuildContext context,
-  ) {
-    final theme =
-        Theme.of(context);
+  Widget _buildError(BuildContext context) {
+    final theme = Theme.of(context);
 
     return Padding(
-      padding:
-          const EdgeInsets.symmetric(
-        horizontal: 20,
-        vertical: 30,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
       child: Center(
         child: Column(
           children: [
             Icon(
-              Icons
-                  .error_outline_rounded,
-              color:
-                  Colors.redAccent,
+              Icons.error_outline_rounded,
+              color: Colors.redAccent,
               size: 35,
             ),
 
-            const SizedBox(
-              height: 10,
-            ),
+            const SizedBox(height: 10),
 
             Text(
               "Unable to load notes",
               style: TextStyle(
-                color: theme
-                    .textTheme
-                    .titleMedium
-                    ?.color,
-                fontWeight:
-                    FontWeight.w700,
+                color: theme.textTheme.titleMedium?.color,
+                fontWeight: FontWeight.w700,
               ),
             ),
 
-            const SizedBox(
-              height: 5,
-            ),
+            const SizedBox(height: 5),
 
             Text(
               "Pull down to try again.",
               style: TextStyle(
-                color: theme
-                    .textTheme
-                    .bodySmall
-                    ?.color,
+                color: theme.textTheme.bodySmall?.color,
                 fontSize: 12,
               ),
             ),
