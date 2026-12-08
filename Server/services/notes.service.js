@@ -418,9 +418,127 @@ export const getNotes = async (userId) => {
 // GET NOTES DATA
 // ======================================================
 
+// export const getNotesData = async (userId) => {
+//   try {
+
+//     const result = await pool.query(
+//       `
+//       SELECT
+//         id,
+//         title,
+//         subtitle,
+//         content,
+//         images,
+//         "contentOrder",
+//         topicid,
+//         created_at,
+//         is_pinned,
+//         is_favorite,
+//         is_archived,
+
+//         CASE
+
+//           -- ============================================
+//           -- Content JSON array
+//           -- ============================================
+
+//           WHEN trim(content::text) LIKE '[%' THEN
+
+//             (
+//               SELECT
+//                 CASE
+
+//                   WHEN array_length(
+//                     regexp_split_to_array(
+//                       trim(block->>'value'),
+//                       '\\s+'
+//                     ),
+//                     1
+//                   ) > 12
+
+//                   THEN
+//                     array_to_string(
+//                       (
+//                         regexp_split_to_array(
+//                           trim(block->>'value'),
+//                           '\\s+'
+//                         )
+//                       )[1:12],
+//                       ' '
+//                     ) || '...'
+
+//                   ELSE
+//                     block->>'value'
+
+//                 END
+
+//               FROM jsonb_array_elements(
+//                 content::jsonb
+//               ) AS block
+
+//               LIMIT 1
+//             )
+
+//           -- ============================================
+//           -- Normal text
+//           -- ============================================
+
+//           ELSE
+
+//             CASE
+
+//               WHEN array_length(
+//                 regexp_split_to_array(
+//                   trim(content::text),
+//                   '\\s+'
+//                 ),
+//                 1
+//               ) > 12
+
+//               THEN
+//                 array_to_string(
+//                   (
+//                     regexp_split_to_array(
+//                       trim(content::text),
+//                       '\\s+'
+//                     )
+//                   )[1:12],
+//                   ' '
+//                 ) || '...'
+
+//               ELSE
+//                 content::text
+
+//             END
+
+//         END AS preview
+
+//       FROM notes
+
+//       WHERE user_id = $1
+
+//       ORDER BY created_at DESC
+//       `,
+//       [userId]
+//     );
+
+//     return result.rows;
+
+//   } catch (error) {
+
+//     console.error(
+//       "GET NOTES LIST ERROR:",
+//       error
+//     );
+
+//     throw error;
+//   }
+// };
+
+
+
 export const getNotesData = async (userId) => {
   try {
-
     const result = await pool.query(
       `
       SELECT
@@ -432,22 +550,16 @@ export const getNotesData = async (userId) => {
         "contentOrder",
         topicid,
         created_at,
+        status,
         is_pinned,
         is_favorite,
         is_archived,
 
         CASE
-
-          -- ============================================
-          -- Content JSON array
-          -- ============================================
-
           WHEN trim(content::text) LIKE '[%' THEN
-
             (
               SELECT
                 CASE
-
                   WHEN array_length(
                     regexp_split_to_array(
                       trim(block->>'value'),
@@ -455,38 +567,22 @@ export const getNotesData = async (userId) => {
                     ),
                     1
                   ) > 12
-
-                  THEN
-                    array_to_string(
-                      (
-                        regexp_split_to_array(
-                          trim(block->>'value'),
-                          '\\s+'
-                        )
-                      )[1:12],
-                      ' '
-                    ) || '...'
-
-                  ELSE
-                    block->>'value'
-
+                  THEN array_to_string(
+                    (
+                      regexp_split_to_array(
+                        trim(block->>'value'),
+                        '\\s+'
+                      )
+                    )[1:12],
+                    ' '
+                  ) || '...'
+                  ELSE block->>'value'
                 END
-
-              FROM jsonb_array_elements(
-                content::jsonb
-              ) AS block
-
+              FROM jsonb_array_elements(content::jsonb) AS block
               LIMIT 1
             )
-
-          -- ============================================
-          -- Normal text
-          -- ============================================
-
           ELSE
-
             CASE
-
               WHEN array_length(
                 regexp_split_to_array(
                   trim(content::text),
@@ -494,43 +590,29 @@ export const getNotesData = async (userId) => {
                 ),
                 1
               ) > 12
-
-              THEN
-                array_to_string(
-                  (
-                    regexp_split_to_array(
-                      trim(content::text),
-                      '\\s+'
-                    )
-                  )[1:12],
-                  ' '
-                ) || '...'
-
-              ELSE
-                content::text
-
+              THEN array_to_string(
+                (
+                  regexp_split_to_array(
+                    trim(content::text),
+                    '\\s+'
+                  )
+                )[1:12],
+                ' '
+              ) || '...'
+              ELSE content::text
             END
-
         END AS preview
 
       FROM notes
-
       WHERE user_id = $1
-
       ORDER BY created_at DESC
       `,
       [userId]
     );
 
     return result.rows;
-
   } catch (error) {
-
-    console.error(
-      "GET NOTES LIST ERROR:",
-      error
-    );
-
+    console.error("GET NOTES LIST ERROR:", error);
     throw error;
   }
 };
@@ -578,40 +660,61 @@ export const getNotesById = async (
 // GET NOTES BY TOPIC
 // ======================================================
 
-export const getNotesByTopicId = async (
-  topicId,
-  userId
-) => {
-  try {
+// export const getNotesByTopicId = async (
+//   topicId,
+//   userId
+// ) => {
+//   try {
 
+//     const result = await pool.query(
+//       `
+//       SELECT *
+//       FROM notes
+//       WHERE topicid = $1
+//       AND user_id = $2
+//       AND status = 'active'
+//       ORDER BY created_at DESC
+//       `,
+//       [
+//         topicId,
+//         userId,
+//       ]
+//     );
+
+//     return result.rows;
+
+//   } catch (error) {
+
+//     console.error(
+//       "GET NOTES BY TOPIC SERVICE ERROR:",
+//       error
+//     );
+
+//     throw error;
+//   }
+// };
+
+
+
+export const getNotesByTopicId = async (topicId, userId) => {
+  try {
     const result = await pool.query(
       `
       SELECT *
       FROM notes
       WHERE topicid = $1
       AND user_id = $2
-      AND status = 'active'
       ORDER BY created_at DESC
       `,
-      [
-        topicId,
-        userId,
-      ]
+      [topicId, userId]
     );
 
     return result.rows;
-
   } catch (error) {
-
-    console.error(
-      "GET NOTES BY TOPIC SERVICE ERROR:",
-      error
-    );
-
+    console.error("GET NOTES BY TOPIC SERVICE ERROR:", error);
     throw error;
   }
 };
-
 
 // ======================================================
 // DELETE NOTE
