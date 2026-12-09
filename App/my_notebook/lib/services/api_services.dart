@@ -2148,6 +2148,7 @@ Future<Map<String, dynamic>> updateTopicAPI({
   }
 
 
+
 //   // Get Profile
 
 //   Future<Map<String, dynamic>> getProfileAPI() async {
@@ -2525,6 +2526,170 @@ Future<Map<String, dynamic>> updateNoteStatusAPI({
     throw Exception(
       "Update note status error: $e",
     );
+  }
+}
+
+
+
+
+// ============================================================
+// PUT REQUEST WITH AUTO TOKEN REFRESH
+// ============================================================
+
+Future<http.Response> _authorizedPut(
+  Uri uri, {
+  Map<String, String>? headers,
+  Object? body,
+}) async {
+  Future<Map<String, String>> makeHeaders() async {
+    final token = await _getAccessToken();
+
+    return {
+      ...?headers,
+      "Authorization": "Bearer ${token ?? ''}",
+    };
+  }
+
+  var response = await http.put(
+    uri,
+    headers: await makeHeaders(),
+    body: body,
+  );
+
+  // Access token expired
+  if (response.statusCode == 401) {
+    final refreshed = await refreshAccessToken();
+
+    if (refreshed) {
+      response = await http.put(
+        uri,
+        headers: await makeHeaders(),
+        body: body,
+      );
+    } else {
+      await clearTokens();
+    }
+  }
+
+  return response;
+}
+
+
+
+
+// ============================================================
+// UPDATE PROFILE API
+// ============================================================
+
+Future<Map<String, dynamic>> updateProfileAPI({
+  required String firstname,
+  required String lastname,
+}) async {
+  try {
+    final response = await _authorizedPut(
+      Uri.parse('$baseURL/profile'),
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: jsonEncode({
+        "firstname": firstname.trim(),
+        "lastname": lastname.trim(),
+      }),
+    );
+
+    debugPrint("UPDATE PROFILE STATUS: ${response.statusCode}");
+    debugPrint("UPDATE PROFILE RESPONSE: ${response.body}");
+
+    final decoded = jsonDecode(response.body);
+
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300) {
+      return Map<String, dynamic>.from(decoded);
+    }
+
+    throw Exception(
+      decoded["message"] ?? "Failed to update profile",
+    );
+  } catch (e) {
+    throw Exception("Update profile error: $e");
+  }
+}
+
+
+
+// ============================================================
+// REQUEST EMAIL CHANGE API
+// ============================================================
+
+Future<Map<String, dynamic>> requestEmailChangeAPI({
+  required String password,
+  required String newEmail,
+}) async {
+  try {
+    final response = await _authorizedPost(
+      Uri.parse('$baseURL/profile/change-email'),
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: jsonEncode({
+        "password": password,
+        "newEmail": newEmail.trim().toLowerCase(),
+      }),
+    );
+
+    debugPrint("EMAIL REQUEST STATUS: ${response.statusCode}");
+    debugPrint("EMAIL REQUEST RESPONSE: ${response.body}");
+
+    final decoded = jsonDecode(response.body);
+
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300) {
+      return Map<String, dynamic>.from(decoded);
+    }
+
+    throw Exception(
+      decoded["message"] ?? "Failed to request email change",
+    );
+  } catch (e) {
+    throw Exception("Email change request error: $e");
+  }
+}
+
+
+
+// ============================================================
+// VERIFY EMAIL CHANGE OTP API
+// ============================================================
+
+Future<Map<String, dynamic>> verifyEmailChangeOTPAPI({
+  required String otp,
+}) async {
+  try {
+    final response = await _authorizedPost(
+      Uri.parse('$baseURL/profile/verify-email'),
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: jsonEncode({
+        "otp": otp.trim(),
+      }),
+    );
+
+    debugPrint("VERIFY EMAIL OTP STATUS: ${response.statusCode}");
+    debugPrint("VERIFY EMAIL OTP RESPONSE: ${response.body}");
+
+    final decoded = jsonDecode(response.body);
+
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300) {
+      return Map<String, dynamic>.from(decoded);
+    }
+
+    throw Exception(
+      decoded["message"] ?? "Email verification failed",
+    );
+  } catch (e) {
+    throw Exception("Email verification error: $e");
   }
 }
 

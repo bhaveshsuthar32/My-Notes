@@ -632,7 +632,7 @@ export const refreshAccessToken = async (req, res) => {
             };
 
             const newAccessToken = jwt.sign(payload, process.env.ACCESS_TOKEN, {
-                expiresIn: "30",
+                expiresIn: "30M",
             });
 
             return res.status(200).json({
