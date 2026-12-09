@@ -28,7 +28,7 @@
 
 
 import express from "express";
-import { getProfile, getUser, login, logout, refreshAccessToken, registerUser, verifyRegistrationOTP } from "../controllers/admin.controller.js";
+import { getProfile, getUser, login, logout, refreshAccessToken, registerUser, requestEmailChange, updateProfile, verifyEmailChangeOTP, verifyRegistrationOTP } from "../controllers/admin.controller.js";
 import { createNotes, deleteNotesById, getNoteDetailsById, getNotesByTopic, getNotesList, getNotesListData, updateNotesLayoutById, updateNoteStatus } from "../controllers/notes.controller.js";
 import { createTopic, deleteTopicById, getTopicList, getTopicListById, updateTopicById } from "../controllers/topics.controller.js";
 import upload from "../middleware/upload.js";
@@ -41,6 +41,12 @@ router.post("/login", login);
 router.post("/refresh", refreshAccessToken);
 // otp system
 router.post("/verify-registration-otp", verifyRegistrationOTP);
+
+router.put("/profile", authMiddleware, updateProfile);
+
+router.post("/profile/change-email", authMiddleware, requestEmailChange);
+
+router.post("/profile/verify-email", authMiddleware, verifyEmailChangeOTP);
 
 
 

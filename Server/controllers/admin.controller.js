@@ -580,7 +580,7 @@ export const login = async (req, res) => {
         };
 
         const accessToken = jwt.sign(payload, process.env.ACCESS_TOKEN, {
-            expiresIn: "2M",
+            expiresIn: "30M",
         });
 
         const refreshToken = jwt.sign(payload, process.env.REFRESH_TOKEN, {
@@ -632,7 +632,7 @@ export const refreshAccessToken = async (req, res) => {
             };
 
             const newAccessToken = jwt.sign(payload, process.env.ACCESS_TOKEN, {
-                expiresIn: "2m",
+                expiresIn: "30",
             });
 
             return res.status(200).json({
@@ -739,6 +739,7 @@ export const getProfile = async (req, res) => {
     }
 };
 
+
 export const logout = async (req, res) => {
     try {
         return res.status(200).json({
@@ -750,5 +751,338 @@ export const logout = async (req, res) => {
             success: false,
             message: "Logout failed",
         });
+    }
+};
+
+
+
+
+export const updateProfile = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const firstname = req.body.firstname?.trim();
+        const lastname = req.body.lastname?.trim();
+
+        if (!firstname || !lastname) {
+            return res.status(400).json({
+                success: false,
+                message: "First name and last name are required"
+            });
+        }
+
+        const result = await pool.query(
+            `UPDATE users
+             SET firstname = $1, lastname = $2
+             WHERE id = $3
+             RETURNING id, firstname, lastname, email, isadmin`,
+            [firstname, lastname, userId]
+        );
+
+        if (!result.rows.length) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "Profile updated successfully",
+            data: result.rows[0]
+        });
+
+    } catch (error) {
+        console.error("UPDATE PROFILE ERROR:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+};
+
+
+export const requestEmailChange = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const password = req.body.password;
+        const newEmail = req.body.newEmail?.trim().toLowerCase();
+
+        if (!password || !newEmail) {
+            return res.status(400).json({
+                success: false,
+                message: "Password and new email are required"
+            });
+        }
+
+        // Validate email format
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!emailRegex.test(newEmail)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid email address"
+            });
+        }
+
+        // Get current user
+        const userResult = await pool.query(
+            `SELECT id, email, password
+             FROM users
+             WHERE id = $1`,
+            [userId]
+        );
+
+        if (!userResult.rows.length) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        const user = userResult.rows[0];
+
+        // Verify current password
+        const isMatch = await bcrypt.compare(
+            password,
+            user.password
+        );
+
+        if (!isMatch) {
+            return res.status(401).json({
+                success: false,
+                message: "Incorrect current password"
+            });
+        }
+
+        if (newEmail === user.email.toLowerCase()) {
+            return res.status(400).json({
+                success: false,
+                message: "New email must be different from current email"
+            });
+        }
+
+        // Check whether email is already registered
+        const existingEmail = await pool.query(
+            `SELECT id FROM users
+             WHERE LOWER(email) = $1`,
+            [newEmail]
+        );
+
+        if (existingEmail.rows.length > 0) {
+            return res.status(409).json({
+                success: false,
+                message: "Email already registered"
+            });
+        }
+
+        // Generate OTP
+        const otp = crypto.randomInt(100000, 1000000).toString();
+
+        const otpHash = crypto
+            .createHash("sha256")
+            .update(otp)
+            .digest("hex");
+
+        // Save OTP request
+        await pool.query(
+            `INSERT INTO email_change_requests
+             (user_id, new_email, otp_hash, expires_at, attempts)
+             VALUES ($1, $2, $3, NOW() + INTERVAL '10 minutes', 0)
+             ON CONFLICT (user_id)
+             DO UPDATE SET
+                new_email = EXCLUDED.new_email,
+                otp_hash = EXCLUDED.otp_hash,
+                expires_at = EXCLUDED.expires_at,
+                attempts = 0,
+                created_at = NOW()`,
+            [userId, newEmail, otpHash]
+        );
+
+        // Send OTP
+        try {
+            await sendRegistrationOTP(newEmail, otp);
+        } catch (emailError) {
+            console.error("EMAIL OTP ERROR:", emailError);
+
+            await pool.query(
+                `DELETE FROM email_change_requests
+                 WHERE user_id = $1`,
+                [userId]
+            );
+
+            return res.status(500).json({
+                success: false,
+                message: "Unable to send OTP. Please try again."
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: "OTP sent to your new email address"
+        });
+
+    } catch (error) {
+        console.error("REQUEST EMAIL CHANGE ERROR:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+};
+
+
+export const verifyEmailChangeOTP = async (req, res) => {
+    const userId = req.user.id;
+    const otp = req.body.otp?.trim();
+
+    if (!/^\d{6}$/.test(otp ?? "")) {
+        return res.status(400).json({
+            success: false,
+            message: "Valid 6-digit OTP is required"
+        });
+    }
+
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN");
+
+        // Lock pending request
+        const requestResult = await client.query(
+            `SELECT *,
+                    (expires_at > NOW()) AS otp_is_valid
+             FROM email_change_requests
+             WHERE user_id = $1
+             FOR UPDATE`,
+            [userId]
+        );
+
+        if (!requestResult.rows.length) {
+            await client.query("ROLLBACK");
+
+            return res.status(404).json({
+                success: false,
+                message: "Email change request not found"
+            });
+        }
+
+        const request = requestResult.rows[0];
+
+        if (!request.otp_is_valid) {
+            await client.query(
+                `DELETE FROM email_change_requests
+                 WHERE user_id = $1`,
+                [userId]
+            );
+
+            await client.query("COMMIT");
+
+            return res.status(400).json({
+                success: false,
+                message: "OTP expired. Please request a new OTP."
+            });
+        }
+
+        if (request.attempts >= 5) {
+            await client.query("COMMIT");
+
+            return res.status(429).json({
+                success: false,
+                message: "Too many incorrect attempts. Request a new OTP."
+            });
+        }
+
+        const submittedHash = crypto
+            .createHash("sha256")
+            .update(otp)
+            .digest("hex");
+
+        if (submittedHash !== request.otp_hash) {
+            await client.query(
+                `UPDATE email_change_requests
+                 SET attempts = attempts + 1
+                 WHERE user_id = $1`,
+                [userId]
+            );
+
+            await client.query("COMMIT");
+
+            return res.status(400).json({
+                success: false,
+                message: "Incorrect OTP"
+            });
+        }
+
+        // Recheck email availability
+        const existingEmail = await client.query(
+            `SELECT id FROM users
+             WHERE LOWER(email) = $1
+             AND id != $2`,
+            [request.new_email, userId]
+        );
+
+        if (existingEmail.rows.length > 0) {
+            await client.query("ROLLBACK");
+
+            return res.status(409).json({
+                success: false,
+                message: "Email already registered"
+            });
+        }
+
+        // Update email only after OTP verification
+        const updateResult = await client.query(
+            `UPDATE users
+             SET email = $1
+             WHERE id = $2
+             RETURNING id, firstname, lastname, email, isadmin`,
+            [request.new_email, userId]
+        );
+
+        if (!updateResult.rows.length) {
+            await client.query("ROLLBACK");
+
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        // Remove verified OTP request
+        await client.query(
+            `DELETE FROM email_change_requests
+             WHERE user_id = $1`,
+            [userId]
+        );
+
+        await client.query("COMMIT");
+
+        return res.status(200).json({
+            success: true,
+            message: "Email updated successfully",
+            data: updateResult.rows[0]
+        });
+
+    } catch (error) {
+        await client.query("ROLLBACK");
+
+        console.error("VERIFY EMAIL OTP ERROR:", error);
+
+        if (error.code === "23505") {
+            return res.status(409).json({
+                success: false,
+                message: "Email already registered"
+            });
+        }
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+
+    } finally {
+        client.release();
     }
 };
