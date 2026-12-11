@@ -29,7 +29,7 @@
 
 import express from "express";
 import { getProfile, getUser, login, logout, refreshAccessToken, registerUser, requestEmailChange, updateProfile, verifyEmailChangeOTP, verifyRegistrationOTP } from "../controllers/admin.controller.js";
-import { createNotes, deleteNotesById, getNoteDetailsById, getNotesByTopic, getNotesList, getNotesListData, updateNotesLayoutById, updateNoteStatus } from "../controllers/notes.controller.js";
+import { createNotes, deleteNotesById, getNoteDetailsById, getNotesByTopic, getNotesList, getNotesListData, updateNotesById, updateNotesLayoutById, updateNoteStatus } from "../controllers/notes.controller.js";
 import { createTopic, deleteTopicById, getTopicList, getTopicListById, updateTopicById } from "../controllers/topics.controller.js";
 import upload from "../middleware/upload.js";
 import { authMiddleware } from "../middleware/authMiddleware.js";
@@ -64,6 +64,7 @@ router.get("/note-details/:notesId", authMiddleware, getNoteDetailsById);
 router.delete("/delete-notes/:notesId", authMiddleware, deleteNotesById);
 router.put("/notes/:notesId/layout", authMiddleware, updateNotesLayoutById);
 router.put("/update-note-status/:noteId", authMiddleware, updateNoteStatus);
+router.put( "/notes/:notesId", authMiddleware, upload.array("images"), updateNotesById);
 
 router.post("/logout", authMiddleware, logout);
 

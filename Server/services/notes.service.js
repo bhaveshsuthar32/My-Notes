@@ -798,3 +798,53 @@ export const updateNoteStatusService = async (
     throw error;
   }
 };
+
+
+
+// ======================================================
+// UPDATE FULL NOTE
+// ======================================================
+
+export const updateNotesService = async (notesId, userId, data) => {
+  try {
+    const {
+      title,
+      subtitle,
+      content,
+      images,
+      contentOrder,
+      topicid,
+    } = data;
+
+    const result = await pool.query(
+      `
+      UPDATE notes
+      SET
+        title = $1,
+        subtitle = $2::jsonb,
+        content = $3::jsonb,
+        images = $4::jsonb,
+        "contentOrder" = $5::jsonb,
+        "topicid" = $6
+      WHERE id = $7
+      AND user_id = $8
+      RETURNING *
+      `,
+      [
+        title,
+        JSON.stringify(subtitle),
+        JSON.stringify(content),
+        JSON.stringify(images),
+        JSON.stringify(contentOrder),
+        topicid,
+        notesId,
+        userId,
+      ]
+    );
+
+    return result.rows[0] || null;
+  } catch (error) {
+    console.error("UPDATE NOTES SERVICE ERROR:", error);
+    throw error;
+  }
+};

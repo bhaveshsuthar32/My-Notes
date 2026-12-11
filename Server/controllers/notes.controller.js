@@ -395,6 +395,7 @@ import {
   getNotesByTopicId,
   getNotesData,
   updateNotesLayout,
+  updateNotesService,
   updateNoteStatusService,
 } from "../services/notes.service.js";
 
@@ -983,6 +984,231 @@ export const updateNoteStatus = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: "Internal server error",
+    });
+  }
+};
+
+
+
+
+// ======================================================
+// UPDATE FULL NOTE
+// ======================================================
+
+export const updateNotesById = async (req, res) => {
+  try {
+    console.log("UPDATE NOTE API STARTED");
+
+    // Check logged-in user
+    if (!req.user || !req.user.id) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized user",
+      });
+    }
+
+    const { notesId } = req.params;
+    const userId = req.user.id;
+
+    const {
+      title,
+      topicid,
+      subtitle,
+      content,
+      images,
+      contentOrder,
+    } = req.body;
+
+    console.log("NOTE ID:", notesId);
+    console.log("USER ID:", userId);
+    console.log("BODY:", req.body);
+    console.log("FILES:", req.files);
+
+    // --------------------------------------------------
+    // Validate required fields
+    // --------------------------------------------------
+
+    if (!notesId || !Number.isInteger(Number(notesId))) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid notesId is required",
+      });
+    }
+
+    if (!title || !title.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Title is required",
+      });
+    }
+
+    if (
+      !topicid ||
+      !Number.isInteger(Number(topicid)) ||
+      Number(topicid) <= 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid topicid is required",
+      });
+    }
+
+    // --------------------------------------------------
+    // Parse JSON fields
+    // --------------------------------------------------
+
+    const parseJsonField = (value, fieldName) => {
+      if (typeof value === "string") {
+        try {
+          return JSON.parse(value);
+        } catch {
+          throw new Error(`Invalid JSON format in ${fieldName}`);
+        }
+      }
+
+      return value;
+    };
+
+    let subtitles;
+    let contents;
+    let imageList;
+    let order;
+
+    try {
+      subtitles = parseJsonField(subtitle, "subtitle");
+      contents = parseJsonField(content, "content");
+      imageList = parseJsonField(images, "images");
+      order = parseJsonField(contentOrder, "contentOrder");
+    } catch (error) {
+      return res.status(400).json({
+        success: false,
+        message: error.message,
+      });
+    }
+
+    // --------------------------------------------------
+    // Validate arrays
+    // --------------------------------------------------
+
+    if (!Array.isArray(subtitles)) {
+      return res.status(400).json({
+        success: false,
+        message: "subtitle must be an array",
+      });
+    }
+
+    if (!Array.isArray(contents)) {
+      return res.status(400).json({
+        success: false,
+        message: "content must be an array",
+      });
+    }
+
+    if (!Array.isArray(imageList)) {
+      return res.status(400).json({
+        success: false,
+        message: "images must be an array",
+      });
+    }
+
+    if (!Array.isArray(order)) {
+      return res.status(400).json({
+        success: false,
+        message: "contentOrder must be an array",
+      });
+    }
+
+    // --------------------------------------------------
+    // Upload new images
+    // --------------------------------------------------
+
+    const files = req.files || [];
+    let fileIndex = 0;
+
+    const imageData = [];
+
+    for (const image of imageList) {
+      if (!image || typeof image !== "object") {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid image data",
+        });
+      }
+
+      let imageValue = image.value;
+
+      // New local image: upload to Cloudinary
+      if (!imageValue) {
+        const file = files[fileIndex];
+
+        if (!file) {
+          return res.status(400).json({
+            success: false,
+            message: "Image file is missing for a new image",
+          });
+        }
+
+        imageValue = await uploadFile(file);
+        fileIndex++;
+      }
+
+      // Preserve additional image metadata
+      imageData.push({
+        ...image,
+        value: imageValue,
+      });
+    }
+
+    // Check unused uploaded files
+    if (fileIndex !== files.length) {
+      return res.status(400).json({
+        success: false,
+        message: "Some uploaded image files are not mapped to images",
+      });
+    }
+
+    // --------------------------------------------------
+    // Preserve contentOrder structure
+    // --------------------------------------------------
+
+    const finalOrder = order;
+
+    // --------------------------------------------------
+    // Update note
+    // --------------------------------------------------
+
+    const updatedNote = await updateNotesService(
+      Number(notesId),
+      userId,
+      {
+        title: title.trim(),
+        subtitle: subtitles,
+        content: contents,
+        images: imageData,
+        contentOrder: finalOrder,
+        topicid: Number(topicid),
+      }
+    );
+
+    if (!updatedNote) {
+      return res.status(404).json({
+        success: false,
+        message: "Note not found or unauthorized",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Note updated successfully",
+      data: updatedNote,
+    });
+
+  } catch (error) {
+    console.error("UPDATE NOTES ERROR:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to update note",
     });
   }
 };
