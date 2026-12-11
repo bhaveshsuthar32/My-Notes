@@ -1,7 +1,10 @@
+
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:my_notebook/services/api_services.dart';
+import 'package:my_notebook/user/pages/notes/new_notes_form.dart';
 import 'package:my_notebook/theme/theme_provider.dart';
 import 'package:my_notebook/user/components/drawerbar.dart';
 import 'package:my_notebook/user/components/header.dart';
@@ -11,11 +14,13 @@ import 'package:provider/provider.dart';
 class ViewNotes extends StatefulWidget {
   final Map<String, dynamic> note;
   final ValueChanged<int>? onPageSelected;
+  final bool startInEditMode;
 
   const ViewNotes({
     super.key,
     required this.note,
     this.onPageSelected,
+    this.startInEditMode = false,
   });
 
   @override
@@ -33,6 +38,11 @@ class _ViewNotesState extends State<ViewNotes> {
   bool isCustomizeMode = false;
   bool isSaving = false;
   bool isLoading = true;
+  bool _hasHandledInitialEdit = false;
+  bool isInlineEditMode = false;
+  bool isSavingField = false;
+  String? editingBlockId;
+  final TextEditingController _fieldController = TextEditingController();
 
   // ============================================================
   // THEME
@@ -78,6 +88,7 @@ class _ViewNotesState extends State<ViewNotes> {
   @override
   void dispose() {
     pageController.dispose();
+    _fieldController.dispose();
     super.dispose();
   }
 
@@ -136,6 +147,7 @@ class _ViewNotesState extends State<ViewNotes> {
       setState(() {
         isLoading = false;
       });
+      _openInitialEditIfRequested();
     } catch (e) {
       debugPrint("VIEW NOTE LOAD ERROR: $e");
 
@@ -148,11 +160,559 @@ class _ViewNotesState extends State<ViewNotes> {
       setState(() {
         isLoading = false;
       });
+      _openInitialEditIfRequested();
 
       _showMessage(
         "Latest note data load nahi hua.",
       );
     }
+  }
+
+  // ============================================================
+  // EDIT NOTE
+  // ============================================================
+
+  void _openInitialEditIfRequested() {
+    if (!widget.startInEditMode || _hasHandledInitialEdit) {
+      return;
+    }
+
+    _hasHandledInitialEdit = true;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _openEditNote();
+    });
+  }
+
+  Future<void> _openEditNote() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => NewNotes(
+          note: Map<String, dynamic>.from(widget.note),
+        ),
+      ),
+    );
+
+    if (!mounted) return;
+
+    // Reload the note after the edit form closes so updated content/layout
+    // is reflected when the user returns to ViewNotes.
+    setState(() {
+      isLoading = true;
+    });
+    await _loadNoteDetails();
+  }
+
+  // ============================================================
+  // INLINE FIELD EDITING
+  // ============================================================
+
+  void _startEditingBlock(_NoteBlockData block) {
+    setState(() {
+      editingBlockId = block.id;
+      _fieldController.text = block.value;
+    });
+  }
+
+  void _cancelEditingBlock() {
+    setState(() {
+      editingBlockId = null;
+      _fieldController.clear();
+    });
+  }
+
+  List<Map<String, dynamic>> _buildPayloadArray({
+    required Set<String> types,
+    required List<dynamic> existing,
+  }) {
+    final Map<String, Map<String, dynamic>> oldById = {};
+
+    for (final item in existing) {
+      if (item is Map) {
+        final id = item["id"]?.toString() ?? "";
+        if (id.isNotEmpty) {
+          oldById[id] = Map<String, dynamic>.from(item);
+        }
+      }
+    }
+
+    final result = <Map<String, dynamic>>[];
+
+    for (final block in allBlocks) {
+      if (!types.contains(block.type)) continue;
+
+      final item = oldById[block.id] ?? <String, dynamic>{"id": block.id};
+      item["id"] = block.id;
+      item["value"] = block.value;
+
+      if (types.contains("heading") || types.contains("subtitle")) {
+        item["type"] = block.type;
+      }
+
+      result.add(item);
+    }
+
+    return result;
+  }
+
+  Map<String, dynamic> _buildCurrentLayoutPayload() {
+    return {
+      "version": 1,
+      "pages": List.generate(
+        pages.length,
+        (pageIndex) => {
+          "page": pageIndex + 1,
+          "items": List.generate(
+            pages[pageIndex].length,
+            (itemIndex) {
+              final block = pages[pageIndex][itemIndex];
+              final item = Map<String, dynamic>.from(block.layoutData);
+              item["id"] = block.id;
+              item["type"] = block.type;
+              item["order"] = itemIndex + 1;
+              return item;
+            },
+          ),
+        },
+      ),
+    };
+  }
+
+  Future<void> _persistCurrentLayout(int noteId) async {
+    final layout = _buildCurrentLayoutPayload();
+    await ApiServices().updateNotesLayoutAPI(
+      notesId: noteId,
+      layout: layout,
+    );
+    widget.note["layout"] = layout;
+  }
+
+  Future<void> _saveEditingBlock() async {
+    if (editingBlockId == null || isSavingField) return;
+
+    final index = allBlocks.indexWhere(
+      (block) => block.id == editingBlockId,
+    );
+
+    if (index == -1) {
+      _cancelEditingBlock();
+      return;
+    }
+
+    final oldBlock = allBlocks[index];
+    final updatedValue = _fieldController.text.trim();
+
+    if (updatedValue.isEmpty) {
+      _showMessage("Please enter some content before saving.");
+      return;
+    }
+
+    final int? noteId = int.tryParse(
+      widget.note["id"]?.toString() ?? "",
+    );
+    final int? topicId = int.tryParse(
+      (widget.note["topicid"] ??
+              widget.note["topic_id"] ??
+              widget.note["topicId"])
+          ?.toString() ??
+          "",
+    );
+
+    if (noteId == null || topicId == null) {
+      _showMessage("Note ID or Topic ID not found.");
+      return;
+    }
+
+    setState(() {
+      isSavingField = true;
+    });
+
+    final updatedBlocks = List<_NoteBlockData>.from(allBlocks);
+    updatedBlocks[index] = _NoteBlockData(
+      id: oldBlock.id,
+      type: oldBlock.type,
+      value: updatedValue,
+      layoutData: oldBlock.layoutData,
+    );
+
+    final existingSubtitles = _asList(widget.note["subtitle"]);
+    final existingContents = _asList(widget.note["content"]);
+    final existingImages = _asList(widget.note["images"]);
+
+    // Build the complete note payload so saving one field does not erase
+    // any other heading, paragraph, image, or content-order entry.
+    final subtitlePayload = _buildPayloadArray(
+      types: {"heading", "subtitle"},
+      existing: existingSubtitles,
+    );
+    final contentPayload = _buildPayloadArray(
+      types: {"content"},
+      existing: existingContents,
+    );
+    final imagePayload = _buildPayloadArray(
+      types: {"image"},
+      existing: existingImages,
+    );
+
+    // Use the candidate values for the field currently being saved.
+    void applyCandidate(
+      List<Map<String, dynamic>> list,
+      Set<String> acceptedTypes,
+    ) {
+      for (final item in list) {
+        if (item["id"] == oldBlock.id &&
+            acceptedTypes.contains(oldBlock.type)) {
+          item["value"] = updatedValue;
+        }
+      }
+    }
+
+    applyCandidate(subtitlePayload, {"heading", "subtitle"});
+    applyCandidate(contentPayload, {"content"});
+    applyCandidate(imagePayload, {"image"});
+
+    final contentOrderPayload = updatedBlocks
+        .map((block) => <String, dynamic>{
+              "id": block.id,
+              "type": block.type,
+            })
+        .toList();
+
+    try {
+      final response = await ApiServices().updateNotesAPI(
+        notesId: noteId,
+        title: widget.note["title"]?.toString() ?? "",
+        topicid: topicId,
+        subtitles: subtitlePayload,
+        contents: contentPayload,
+        images: imagePayload,
+        contentOrder: contentOrderPayload,
+      );
+
+      // Keep the field on its current page and in its current position
+      // after adding or deleting content.
+      await _persistCurrentLayout(noteId);
+
+      if (!mounted) return;
+
+      setState(() {
+        allBlocks = updatedBlocks;
+        for (final page in pages) {
+          for (int i = 0; i < page.length; i++) {
+            if (page[i].id == oldBlock.id) {
+              page[i] = updatedBlocks[index];
+            }
+          }
+        }
+
+        widget.note["subtitle"] = subtitlePayload;
+        widget.note["content"] = contentPayload;
+        widget.note["images"] = imagePayload;
+        widget.note["contentOrder"] = contentOrderPayload;
+        editingBlockId = null;
+        isSavingField = false;
+        _fieldController.clear();
+      });
+
+      _showMessage(
+        response["message"]?.toString() ?? "Field updated successfully.",
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        isSavingField = false;
+      });
+      _showMessage("Field update failed: $e");
+    }
+  }
+
+  Future<void> _deleteBlock(_NoteBlockData block) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text("Delete this field?"),
+          content: Text(
+            "Are you sure you want to delete this ${_getBlockTypeName(block.type).toLowerCase()}?",
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text("No, Cancel"),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.red,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text("Yes, Delete"),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    final removedIndex = allBlocks.indexWhere((item) => item.id == block.id);
+    if (removedIndex == -1) return;
+
+    final oldAllBlocks = List<_NoteBlockData>.from(allBlocks);
+    final oldPages = pages
+        .map((page) => List<_NoteBlockData>.from(page))
+        .toList();
+
+    setState(() {
+      allBlocks.removeWhere((item) => item.id == block.id);
+      for (final page in pages) {
+        page.removeWhere((item) => item.id == block.id);
+      }
+      if (editingBlockId == block.id) {
+        editingBlockId = null;
+        _fieldController.clear();
+      }
+    });
+
+    final int? noteId = int.tryParse(widget.note["id"]?.toString() ?? "");
+    final int? topicId = int.tryParse(
+      (widget.note["topicid"] ??
+              widget.note["topic_id"] ??
+              widget.note["topicId"])
+          ?.toString() ??
+          "",
+    );
+
+    if (noteId == null || topicId == null) {
+      setState(() {
+        allBlocks = oldAllBlocks;
+        pages = oldPages;
+      });
+      _showMessage("Note ID or Topic ID not found.");
+      return;
+    }
+
+    try {
+      final subtitles = _buildPayloadArray(
+        types: {"heading", "subtitle"},
+        existing: _asList(widget.note["subtitle"]),
+      );
+      final contents = _buildPayloadArray(
+        types: {"content"},
+        existing: _asList(widget.note["content"]),
+      );
+      final images = _buildPayloadArray(
+        types: {"image"},
+        existing: _asList(widget.note["images"]),
+      );
+      final contentOrder = allBlocks
+          .map((item) => {"id": item.id, "type": item.type})
+          .toList();
+
+      await ApiServices().updateNotesAPI(
+        notesId: noteId,
+        title: widget.note["title"]?.toString() ?? "",
+        topicid: topicId,
+        subtitles: subtitles,
+        contents: contents,
+        images: images,
+        contentOrder: contentOrder,
+      );
+
+      await _persistCurrentLayout(noteId);
+
+      if (!mounted) return;
+      setState(() {
+        widget.note["subtitle"] = subtitles;
+        widget.note["content"] = contents;
+        widget.note["images"] = images;
+        widget.note["contentOrder"] = contentOrder;
+      });
+      _showMessage("Field deleted successfully.");
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        allBlocks = oldAllBlocks;
+        pages = oldPages;
+      });
+      _showMessage("Field delete failed: $e");
+    }
+  }
+
+  void _showAddFieldMenu(_NoteBlockData block) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: paperColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        Widget option(String title, IconData icon, String type) {
+          return ListTile(
+            leading: Icon(icon, color: primaryColor),
+            title: Text(title),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              _insertNewBlockAfter(block, type);
+            },
+          );
+        }
+
+        return SafeArea(
+          child: Wrap(
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 18, 20, 8),
+                child: Text(
+                  "Add field below",
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                ),
+              ),
+              option("Heading", Icons.title, "heading"),
+              option("Subtitle", Icons.subtitles_outlined, "subtitle"),
+              option("Paragraph", Icons.notes, "content"),
+              option("Image", Icons.image_outlined, "image"),
+              const SizedBox(height: 12),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _insertNewBlockAfter(_NoteBlockData current, String type) {
+    final int allIndex = allBlocks.indexWhere((item) => item.id == current.id);
+    if (allIndex == -1) return;
+
+    final int pageIndex = pages.indexWhere(
+      (page) => page.any((item) => item.id == current.id),
+    );
+    if (pageIndex == -1) return;
+
+    final int pageBlockIndex =
+        pages[pageIndex].indexWhere((item) => item.id == current.id);
+    final String id = "${type}_${DateTime.now().microsecondsSinceEpoch}";
+    final newBlock = _NoteBlockData(
+      id: id,
+      type: type,
+      value: "",
+    );
+
+    setState(() {
+      allBlocks.insert(allIndex + 1, newBlock);
+      pages[pageIndex].insert(pageBlockIndex + 1, newBlock);
+      editingBlockId = id;
+      _fieldController.clear();
+    });
+
+    _showMessage("New ${_getBlockTypeName(type).toLowerCase()} added. Enter its content and save.");
+  }
+
+  Widget _buildBlockWithEditActions(_NoteBlockData block) {
+    final bool isEditingThisBlock = editingBlockId == block.id;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (isInlineEditMode)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              _roundFieldAction(
+                icon: Icons.add_rounded,
+                tooltip: "Add field below",
+                color: Colors.green,
+                onPressed: () => _showAddFieldMenu(block),
+              ),
+              const SizedBox(width: 7),
+              _roundFieldAction(
+                icon: Icons.edit_outlined,
+                tooltip: "Edit this field",
+                color: primaryColor,
+                onPressed: () => _startEditingBlock(block),
+              ),
+              const SizedBox(width: 7),
+              _roundFieldAction(
+                icon: Icons.close_rounded,
+                tooltip: "Delete this field",
+                color: Colors.red,
+                onPressed: () => _deleteBlock(block),
+              ),
+            ],
+          ),
+        if (isEditingThisBlock) ...[
+          TextField(
+            controller: _fieldController,
+            autofocus: true,
+            minLines: block.type == "image" ? 1 : 3,
+            maxLines: block.type == "image" ? 2 : null,
+            keyboardType: TextInputType.multiline,
+            decoration: InputDecoration(
+              labelText: block.type == "image"
+                  ? "Image URL"
+                  : "${_getBlockTypeName(block.type)} text",
+              hintText: block.type == "image"
+                  ? "Enter image URL"
+                  : "Enter content",
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+          const SizedBox(height: 9),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: isSavingField ? null : _cancelEditingBlock,
+                child: const Text("Cancel"),
+              ),
+              const SizedBox(width: 8),
+              FilledButton.icon(
+                onPressed: isSavingField ? null : _saveEditingBlock,
+                icon: isSavingField
+                    ? const SizedBox(
+                        width: 15,
+                        height: 15,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.save_outlined, size: 17),
+                label: Text(isSavingField ? "Saving..." : "Save"),
+              ),
+            ],
+          ),
+        ] else
+          _buildBlock(block),
+      ],
+    );
+  }
+
+  Widget _roundFieldAction({
+    required IconData icon,
+    required String tooltip,
+    required Color color,
+    required VoidCallback onPressed,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: color.withOpacity(isDark ? 0.18 : 0.09),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onPressed,
+          child: SizedBox(
+            width: 34,
+            height: 34,
+            child: Icon(icon, size: 18, color: color),
+          ),
+        ),
+      ),
+    );
   }
 
   // ============================================================
@@ -1148,20 +1708,46 @@ class _ViewNotesState extends State<ViewNotes> {
 
           if (isCustomizeMode)
             ..._buildCustomizeActions()
-          else
+          else ...[
+            if (isInlineEditMode)
+              FilledButton.icon(
+                onPressed: () {
+                  if (editingBlockId != null) {
+                    _showMessage("Save or cancel the current field first.");
+                    return;
+                  }
+                  setState(() {
+                    isInlineEditMode = false;
+                  });
+                },
+                icon: const Icon(Icons.check, size: 18),
+                label: const Text("Done"),
+              )
+            else
+              OutlinedButton.icon(
+                onPressed: () {
+                  setState(() {
+                    isInlineEditMode = true;
+                  });
+                },
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text("Edit"),
+              ),
+            const SizedBox(width: 6),
             OutlinedButton.icon(
               onPressed: () {
                 setState(() {
                   isCustomizeMode = true;
+                  isInlineEditMode = false;
                 });
               },
               icon: const Icon(
                 Icons.tune,
                 size: 18,
               ),
-              label:
-                  const Text("Customize"),
+              label: const Text("Customize"),
             ),
+          ],
         ],
       ),
     );
@@ -1271,8 +1857,7 @@ class _ViewNotesState extends State<ViewNotes> {
                         const EdgeInsets.only(
                       bottom: 20,
                     ),
-                    child:
-                        _buildBlock(block),
+                    child: _buildBlockWithEditActions(block),
                   ),
               ],
             ),
