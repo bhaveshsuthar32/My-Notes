@@ -1,5 +1,10 @@
 
 
+
+
+
+
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -30,8 +35,15 @@ class NoteBlock {
 
 class NewNotes extends StatefulWidget {
   final ValueChanged<int>? onPageSelected;
+  final Map<String, dynamic>? note;
 
-  const NewNotes({super.key, this.onPageSelected});
+  const NewNotes({
+    super.key,
+    this.onPageSelected,
+    this.note,
+  });
+
+  bool get isEditMode => note != null;
 
   @override
   State<NewNotes> createState() => _NewNotesState();
@@ -80,7 +92,127 @@ class _NewNotesState extends State<NewNotes> {
   @override
   void initState() {
     super.initState();
+
+    if (widget.note != null) {
+      _loadNoteForEditing(widget.note!);
+    }
+
     fetchTopics();
+  }
+
+  bool get isEditMode => widget.isEditMode;
+
+  int? get editingNoteId {
+    final value = widget.note?["id"];
+    if (value is int) return value;
+    return int.tryParse(value?.toString() ?? "");
+  }
+
+  dynamic _decodeJsonValue(dynamic value) {
+    if (value is String && value.trim().isNotEmpty) {
+      try {
+        return jsonDecode(value);
+      } catch (_) {
+        return value;
+      }
+    }
+    return value;
+  }
+
+  List<Map<String, dynamic>> _asMapList(dynamic value) {
+    final decoded = _decodeJsonValue(value);
+    if (decoded is! List) return [];
+
+    return decoded
+        .whereType<Map>()
+        .map((item) => Map<String, dynamic>.from(item))
+        .toList();
+  }
+
+  void _loadNoteForEditing(Map<String, dynamic> note) {
+    titleController.text = note["title"]?.toString() ?? "";
+
+    final rawTopicId = note["topicid"] ?? note["topic_id"] ?? note["topicId"];
+    selectedTopicId = rawTopicId is int
+        ? rawTopicId
+        : int.tryParse(rawTopicId?.toString() ?? "");
+
+    final rawStatus = note["status"]?.toString().toLowerCase();
+    selectedStatus = rawStatus == "inactive" ? "inactive" : "active";
+
+    final subtitles = _asMapList(note["subtitle"] ?? note["subtitles"]);
+    final contents = _asMapList(note["content"] ?? note["contents"]);
+    final images = _asMapList(note["images"]);
+    final contentOrder = _asMapList(note["contentOrder"] ?? note["contentorder"]);
+
+    final subtitleById = {
+      for (final item in subtitles)
+        item["id"]?.toString() ?? "": item,
+    };
+    final contentById = {
+      for (final item in contents)
+        item["id"]?.toString() ?? "": item,
+    };
+    final imageById = {
+      for (final item in images)
+        item["id"]?.toString() ?? "": item,
+    };
+
+    final List<Map<String, dynamic>> orderedItems = contentOrder.isNotEmpty
+        ? contentOrder
+        : [
+            ...subtitles.map((item) => {
+                  "id": item["id"],
+                  "type": item["type"]?.toString() ?? "subtitle",
+                }),
+            ...contents.map((item) => {
+                  "id": item["id"],
+                  "type": "content",
+                }),
+            ...images.map((item) => {
+                  "id": item["id"],
+                  "type": "image",
+                }),
+          ];
+
+    for (final orderItem in orderedItems) {
+      final id = orderItem["id"]?.toString();
+      final type = orderItem["type"]?.toString();
+
+      if (id == null || id.isEmpty || type == null) continue;
+
+      if (type == "heading" || type == "subtitle") {
+        final item = subtitleById[id];
+        if (item == null) continue;
+
+        blocks.add(
+          NoteBlock(
+            id: id,
+            type: type,
+            value: item["value"]?.toString() ?? "",
+          ),
+        );
+      } else if (type == "content") {
+        final item = contentById[id];
+        if (item == null) continue;
+
+        blocks.add(
+          NoteBlock(
+            id: id,
+            type: "content",
+            value: item["value"]?.toString() ?? "",
+          ),
+        );
+      } else if (type == "image") {
+        final item = imageById[id];
+        if (item == null) continue;
+
+        final block = NoteBlock(id: id, type: "image");
+        final imageValue = item["value"]?.toString() ?? "";
+        block.imageUrl = imageValue.isEmpty ? null : imageValue;
+        blocks.add(block);
+      }
+    }
   }
 
   @override
@@ -121,12 +253,16 @@ class _NewNotesState extends State<NewNotes> {
     }
   }
 
-  void addTextBlock(String type) {
+  void addTextBlock(String type, {int? insertIndex}) {
     final String id =
         "${type}_${DateTime.now().microsecondsSinceEpoch}";
 
+    final int targetIndex = insertIndex ?? blocks.length;
+    final int safeIndex = targetIndex.clamp(0, blocks.length).toInt();
+
     setState(() {
-      blocks.add(
+      blocks.insert(
+        safeIndex,
         NoteBlock(
           id: id,
           type: type,
@@ -135,12 +271,16 @@ class _NewNotesState extends State<NewNotes> {
     });
   }
 
-  void addImageBlock() {
+  void addImageBlock({int? insertIndex}) {
     final String id =
         "image_${DateTime.now().microsecondsSinceEpoch}";
 
+    final int targetIndex = insertIndex ?? blocks.length;
+    final int safeIndex = targetIndex.clamp(0, blocks.length).toInt();
+
     setState(() {
-      blocks.add(
+      blocks.insert(
+        safeIndex,
         NoteBlock(
           id: id,
           type: "image",
@@ -149,7 +289,7 @@ class _NewNotesState extends State<NewNotes> {
     });
   }
 
-  void showAddFieldOptions() {
+  void showAddFieldOptions({int? insertIndex}) {
     showModalBottomSheet(
       context: context,
       backgroundColor: cardColor,
@@ -158,7 +298,7 @@ class _NewNotesState extends State<NewNotes> {
           top: Radius.circular(24),
         ),
       ),
-      builder: (context) {
+      builder: (sheetContext) {
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(
@@ -174,7 +314,9 @@ class _NewNotesState extends State<NewNotes> {
                     12,
                   ),
                   child: Text(
-                    "Add Field",
+                    insertIndex == null
+                        ? "Add Field"
+                        : "Add Field Below",
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -184,10 +326,9 @@ class _NewNotesState extends State<NewNotes> {
                 ),
                 ListTile(
                   leading: CircleAvatar(
-                    backgroundColor:
-                        isDark
-                            ? Colors.blue.shade900
-                            : Colors.blue.shade50,
+                    backgroundColor: isDark
+                        ? Colors.blue.shade900
+                        : Colors.blue.shade50,
                     child: Icon(
                       Icons.title,
                       color: isDark
@@ -197,21 +338,18 @@ class _NewNotesState extends State<NewNotes> {
                   ),
                   title: Text(
                     "Heading",
-                    style: TextStyle(
-                      color: primaryTextColor,
-                    ),
+                    style: TextStyle(color: primaryTextColor),
                   ),
                   onTap: () {
-                    Navigator.pop(context);
-                    addTextBlock("heading");
+                    Navigator.pop(sheetContext);
+                    addTextBlock("heading", insertIndex: insertIndex);
                   },
                 ),
                 ListTile(
                   leading: CircleAvatar(
-                    backgroundColor:
-                        isDark
-                            ? Colors.purple.shade900
-                            : Colors.purple.shade50,
+                    backgroundColor: isDark
+                        ? Colors.purple.shade900
+                        : Colors.purple.shade50,
                     child: Icon(
                       Icons.subtitles,
                       color: isDark
@@ -221,21 +359,18 @@ class _NewNotesState extends State<NewNotes> {
                   ),
                   title: Text(
                     "Subtitle",
-                    style: TextStyle(
-                      color: primaryTextColor,
-                    ),
+                    style: TextStyle(color: primaryTextColor),
                   ),
                   onTap: () {
-                    Navigator.pop(context);
-                    addTextBlock("subtitle");
+                    Navigator.pop(sheetContext);
+                    addTextBlock("subtitle", insertIndex: insertIndex);
                   },
                 ),
                 ListTile(
                   leading: CircleAvatar(
-                    backgroundColor:
-                        isDark
-                            ? Colors.orange.shade900
-                            : Colors.orange.shade50,
+                    backgroundColor: isDark
+                        ? Colors.orange.shade900
+                        : Colors.orange.shade50,
                     child: Icon(
                       Icons.notes,
                       color: isDark
@@ -245,21 +380,18 @@ class _NewNotesState extends State<NewNotes> {
                   ),
                   title: Text(
                     "Paragraph",
-                    style: TextStyle(
-                      color: primaryTextColor,
-                    ),
+                    style: TextStyle(color: primaryTextColor),
                   ),
                   onTap: () {
-                    Navigator.pop(context);
-                    addTextBlock("content");
+                    Navigator.pop(sheetContext);
+                    addTextBlock("content", insertIndex: insertIndex);
                   },
                 ),
                 ListTile(
                   leading: CircleAvatar(
-                    backgroundColor:
-                        isDark
-                            ? Colors.green.shade900
-                            : Colors.green.shade50,
+                    backgroundColor: isDark
+                        ? Colors.green.shade900
+                        : Colors.green.shade50,
                     child: Icon(
                       Icons.image,
                       color: isDark
@@ -269,13 +401,11 @@ class _NewNotesState extends State<NewNotes> {
                   ),
                   title: Text(
                     "Image",
-                    style: TextStyle(
-                      color: primaryTextColor,
-                    ),
+                    style: TextStyle(color: primaryTextColor),
                   ),
                   onTap: () {
-                    Navigator.pop(context);
-                    addImageBlock();
+                    Navigator.pop(sheetContext);
+                    addImageBlock(insertIndex: insertIndex);
                   },
                 ),
               ],
@@ -283,6 +413,34 @@ class _NewNotesState extends State<NewNotes> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildBlockActionButtons(int index) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: "Add field below",
+          visualDensity: VisualDensity.compact,
+          onPressed: isSaving
+              ? null
+              : () => showAddFieldOptions(insertIndex: index + 1),
+          icon: const Icon(
+            Icons.add_circle_outline,
+            color: Colors.green,
+          ),
+        ),
+        IconButton(
+          tooltip: "Remove field",
+          visualDensity: VisualDensity.compact,
+          onPressed: isSaving ? null : () => removeBlock(index),
+          icon: const Icon(
+            Icons.close,
+            color: Colors.red,
+          ),
+        ),
+      ],
     );
   }
 
@@ -585,7 +743,7 @@ class _NewNotesState extends State<NewNotes> {
 
             images.add({
               "id": block.id,
-              "value": null,
+              "value": "",
             });
           } else {
             images.add({
@@ -601,23 +759,43 @@ class _NewNotesState extends State<NewNotes> {
         }
       }
 
-      await ApiServices().addNotesAPI(
-        title: titleController.text.trim(),
-        topicid: selectedTopicId!,
-        status: selectedStatus,
-        subtitles: subtitles,
-        contents: contents,
-        images: images,
-        contentOrder: contentOrder,
-        imageFiles: imageFiles,
-      );
+      if (isEditMode) {
+        final noteId = editingNoteId;
+        if (noteId == null) {
+          throw Exception("Invalid note ID. Note update nahi ho sakta.");
+        }
+
+        await ApiServices().updateNotesAPI(
+          notesId: noteId,
+          title: titleController.text.trim(),
+          topicid: selectedTopicId!,
+          subtitles: subtitles,
+          contents: contents,
+          images: images,
+          contentOrder: contentOrder,
+          imageFiles: imageFiles,
+        );
+      } else {
+        await ApiServices().addNotesAPI(
+          title: titleController.text.trim(),
+          topicid: selectedTopicId!,
+          status: selectedStatus,
+          subtitles: subtitles,
+          contents: contents,
+          images: images,
+          contentOrder: contentOrder,
+          imageFiles: imageFiles,
+        );
+      }
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            "Note created successfully",
+            isEditMode
+                ? "Note updated successfully"
+                : "Note created successfully",
           ),
         ),
       );
@@ -785,15 +963,7 @@ class _NewNotesState extends State<NewNotes> {
           const SizedBox(
             width: 6,
           ),
-          IconButton(
-            onPressed: () {
-              removeBlock(index);
-            },
-            icon: const Icon(
-              Icons.delete_outline,
-              color: Colors.red,
-            ),
-          ),
+          _buildBlockActionButtons(index),
         ],
       ),
     );
@@ -914,15 +1084,7 @@ class _NewNotesState extends State<NewNotes> {
                   ),
                 ),
               ),
-              IconButton(
-                onPressed: () {
-                  removeBlock(index);
-                },
-                icon: const Icon(
-                  Icons.delete_outline,
-                  color: Colors.red,
-                ),
-              ),
+              _buildBlockActionButtons(index),
             ],
           ),
           const SizedBox(
@@ -1258,6 +1420,142 @@ class _NewNotesState extends State<NewNotes> {
     );
   }
 
+  Future<void> _cancelForm() async {
+    if (isSaving) return;
+
+    final bool? shouldDiscard = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text("Discard changes?"),
+          content: Text(
+            isEditMode
+                ? "Your note changes will not be saved."
+                : "This new note will not be saved.",
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text("Continue editing"),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.red,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text("Discard"),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldDiscard == true && mounted) {
+      Navigator.pop(context);
+    }
+  }
+
+  Widget _buildTopSaveBar() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: cardColor,
+        border: Border(
+          bottom: BorderSide(color: borderColor),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(isDark ? 0.12 : 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 850),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      isEditMode ? "Edit Note" : "Create Note",
+                      style: TextStyle(
+                        color: primaryTextColor,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      isEditMode
+                          ? "Update your changes"
+                          : "Save your new note",
+                      style: TextStyle(
+                        color: secondaryTextColor,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: isSaving ? null : _cancelForm,
+                icon: const Icon(Icons.close_rounded, size: 18),
+                label: const Text("Cancel"),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: secondaryTextColor,
+                  side: BorderSide(color: borderColor),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              FilledButton.icon(
+                onPressed: isSaving ? null : saveNote,
+                icon: isSaving
+                    ? const SizedBox(
+                        width: 17,
+                        height: 17,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.save_outlined, size: 18),
+                label: Text(
+                  isSaving
+                      ? "Saving..."
+                      : (isEditMode ? "Update" : "Save"),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFF5B5CEB),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(
     BuildContext context,
@@ -1276,14 +1574,13 @@ class _NewNotesState extends State<NewNotes> {
           widget.onPageSelected?.call(index);
         },
       ),
-      body:
-          SafeArea(
-        child:
-            SingleChildScrollView(
-          padding:
-              const EdgeInsets.all(
-            20,
-          ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildTopSaveBar(),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
           child:
               Center(
             child:
@@ -1385,7 +1682,7 @@ class _NewNotesState extends State<NewNotes> {
                                         .start,
                                 children: [
                                   Text(
-                                    "Create a new note",
+                                    isEditMode ? "Edit note" : isEditMode ? "Edit note" : "Create a new note",
                                     style:
                                         TextStyle(
                                       fontSize:
@@ -1401,7 +1698,9 @@ class _NewNotesState extends State<NewNotes> {
                                         3,
                                   ),
                                   Text(
-                                    "Add your note details",
+                                    isEditMode
+                                        ? "Update your note details"
+                                        : isEditMode ? "Update your note details" : "Add your note details",
                                     style:
                                         TextStyle(
                                       color:
@@ -1591,65 +1890,15 @@ class _NewNotesState extends State<NewNotes> {
                           16,
                     ),
                     buildBlocksSection(),
-                    const SizedBox(
-                      height:
-                          28,
-                    ),
-                    SizedBox(
-                      height:
-                          54,
-                      child:
-                          ElevatedButton.icon(
-                        onPressed:
-                            isSaving
-                                ? null
-                                : saveNote,
-                        icon:
-                            isSaving
-                                ? const SizedBox(
-                                    height:
-                                        22,
-                                    width:
-                                        22,
-                                    child:
-                                        CircularProgressIndicator(
-                                      strokeWidth:
-                                          2,
-                                    ),
-                                  )
-                                : const Icon(
-                                    Icons.save_outlined,
-                                  ),
-                        label:
-                            Text(
-                          isSaving
-                              ? "Saving..."
-                              : "Save Note",
-                          style:
-                              const TextStyle(
-                            fontSize:
-                                16,
-                            fontWeight:
-                                FontWeight.w600,
-                          ),
-                        ),
-                        style:
-                            ElevatedButton.styleFrom(
-                          shape:
-                              RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(
-                              14,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
+                    const SizedBox(height: 28),
                   ],
                 ),
               ),
             ),
           ),
+            ),
+            ),
+          ],
         ),
       ),
     );
